@@ -1,0 +1,142 @@
+@import "tailwindcss";
+
+@theme {
+	--font-sans: var(--font-rubik), Arial, sans-serif;
+	--color-bg: #f7f7fc;
+	--color-ink: #1e1a3c;
+	--color-mute: #625e80;
+	--color-line: #ecebf5;
+	--color-act: #4b3bd3;
+	--color-act-deep: #3a2cb4;
+	--color-act-mid: #8f84ec;
+	--color-act-pale: #cfcaf2;
+	--color-act-soft: #efeefb;
+	--color-track: #e9e7f8;
+	--color-good: #0f7a47;
+	--color-good-fill: #2fb673;
+	--color-good-soft: #ddf5e8;
+	--color-bad: #b4233a;
+	--color-bad-fill: #ef4b5f;
+	--color-bad-soft: #ffe6e2;
+	--color-warn: #8a5300;
+	--color-warn-fill: #f5a524;
+	--color-warn-soft: #fff1d9;
+	--radius-card: 26px;
+	--shadow-card: 0 6px 22px rgb(60 45 170 / 0.08);
+	--shadow-nav: 0 -4px 20px rgb(60 45 170 / 0.09);
+	--shadow-sheet: 0 -10px 50px rgb(30 26 60 / 0.22);
+}
+
+@layer base {
+	html {
+		background: var(--color-bg);
+		color: var(--color-ink);
+		-webkit-text-size-adjust: 100%;
+		scrollbar-gutter: stable;
+	}
+	body {
+		font-family: var(--font-sans);
+		line-height: 1.4;
+		-webkit-tap-highlight-color: transparent;
+	}
+	button,
+	a,
+	label,
+	select {
+		touch-action: manipulation;
+	}
+	button:not(:disabled),
+	[role="button"],
+	summary,
+	select {
+		cursor: pointer;
+	}
+	:focus-visible {
+		outline: 3px solid var(--color-ink);
+		outline-offset: 2px;
+	}
+	h1,
+	h2,
+	h3 {
+		text-wrap: balance;
+	}
+	/* iOS zooms into a field whose text is under 16px. */
+	input,
+	select,
+	textarea {
+		font-size: max(16px, 1em);
+	}
+	dialog {
+		margin: 0;
+		max-width: none;
+		max-height: none;
+		color: inherit;
+	}
+}
+
+@utility card {
+	background: #fff;
+	border-radius: var(--radius-card);
+	box-shadow: var(--shadow-card);
+}
+
+/* Our own arrow: the browser's sits against the border. */
+@utility select-arrow {
+	background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='20' viewBox='0 0 24 24' fill='none' stroke='%23625e80' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");
+	background-repeat: no-repeat;
+	background-position: left 16px center;
+}
+
+/* Money: digits of one width, left to right inside Hebrew. */
+@utility num {
+	font-variant-numeric: tabular-nums;
+	direction: ltr;
+	unicode-bidi: isolate;
+	white-space: nowrap;
+}
+
+[data-hide-amounts] .amount {
+	filter: blur(0.42em);
+	user-select: none;
+}
+
+/* The toasts' box is a popover only to reach the top layer; before any toast it stays laid out, with nothing in it. */
+.toasts {
+	display: block;
+	position: static;
+	width: 0;
+	height: 0;
+	margin: 0;
+	padding: 0;
+	border: 0;
+	overflow: visible;
+	background: none;
+}
+
+@keyframes sheet-up {
+	from {
+		transform: translateY(24px);
+		opacity: 0;
+	}
+}
+@keyframes shake {
+	25% {
+		transform: translateX(-5px);
+	}
+	75% {
+		transform: translateX(5px);
+	}
+}
+@keyframes grow {
+	from {
+		transform: scaleX(0);
+	}
+}
+@media (prefers-reduced-motion: reduce) {
+	*,
+	::before,
+	::after {
+		animation-duration: 0.01ms;
+		transition-duration: 0.01ms;
+	}
+}

@@ -1,0 +1,14 @@
+{
+	"name": "tools",
+	"version": "0.0.0",
+	"private": true,
+	"type": "module",
+	"dependencies": {
+		"db": "workspace:*",
+		"pg": "catalog:"
+	},
+	"devDependencies": {
+		"@types/bun": "catalog:",
+		"@types/pg": "catalog:"
+	}
+}

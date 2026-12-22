@@ -1,0 +1,1 @@
+ALTER TABLE "ai_messages" ADD COLUMN "thread_id" text NOT NULL;

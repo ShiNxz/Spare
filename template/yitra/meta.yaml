@@ -1,0 +1,40 @@
+name: "יתרה"
+description: "תקציב אישי: מוצא לבד את התשלומים הקבועים ואומר כמה יישאר בסוף החודש."
+category: "Productivity"
+tags: ["budget", "finance", "banking", "pwa"]
+creates: "3 Apps + Postgres"
+links:
+  - label: "Verifly"
+    url: "https://verifly.net"
+  - label: "Anthropic Console"
+    url: "https://platform.claude.com"
+body: |
+  תקציב אישי שרץ על השרת שלך. מתחברים עם הטלפון, מחברים בנקים וכרטיסים, והוא מזהה את התשלומים הקבועים.
+
+  **לפני ההתקנה:** צריך את ה-images של שלושת השירותים (web, api, jobs) ב-registry שהשרת הזה יכול למשוך ממנו, וטוקן של Verifly לקודי הכניסה ב-SMS.
+
+  **כדאי לדעת:**
+  - כל מי שמגיע לכתובת יכול להירשם עם מספר ישראלי. מדינות נוספות: `SIGNUP_COUNTRIES`. כל אחד רואה רק את הנתונים שלו.
+  - `SEAL_KEYS` מצפין את פרטי הכניסה לבנקים. הוא לא נמצא בגיבוי של ה-database: בלי עותק שלו, אחרי שחזור צריך להזין את פרטי הבנקים מחדש.
+  - השירות jobs מריץ Chromium. כדאי לתת לו 1.5GB זיכרון.
+  - מפתח Anthropic הוא רשות. הוא מדליק את מנהל הכספים, רק למי שמאשר באפליקציה.
+schema:
+  type: object
+  required: ["registry", "version", "veriflyToken"]
+  properties:
+    registry:
+      type: "string"
+      title: "Images"
+      description: "הכתובת בלי שם השירות והגרסה, למשל ghcr.io/my-org/yitra. נמשכים ממנה -web, -api ו--jobs."
+    version:
+      type: "string"
+      title: "גרסה"
+      default: "0.1.0"
+    veriflyToken:
+      type: "string"
+      title: "Verifly token"
+      description: "לשליחת קודי הכניסה ב-SMS."
+    anthropicKey:
+      type: "string"
+      title: "Anthropic API key"
+      description: "רשות. למנהל הכספים."

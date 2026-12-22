@@ -1,0 +1,15 @@
+{
+	// Solution-style root: always type-check with `tsc -b`, and run it before `next build`.
+	"files": [],
+	"references": [
+		{ "path": "packages/core" },
+		{ "path": "packages/verifly" },
+		{ "path": "packages/db" },
+		{ "path": "packages/banks" },
+		{ "path": "packages/supermarkets" },
+		{ "path": "apps/api" },
+		{ "path": "packages/backend-api" },
+		{ "path": "apps/web" },
+		{ "path": "tools" }
+	]
+}

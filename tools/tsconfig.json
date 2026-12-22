@@ -1,0 +1,16 @@
+{
+	"extends": "../tsconfig.base.json",
+	"compilerOptions": {
+		"composite": true,
+		"noEmit": false,
+		"emitDeclarationOnly": true,
+		"outDir": "../node_modules/.cache/tools-dist",
+		"tsBuildInfoFile": "../node_modules/.cache/tools-dist/tsconfig.tsbuildinfo",
+		"rootDir": ".",
+		"lib": ["ESNext"],
+		"types": ["bun"]
+	},
+	"include": ["*.ts"],
+	"references": [{ "path": "../packages/db" }],
+	"exclude": ["**/*.test.ts"]
+}

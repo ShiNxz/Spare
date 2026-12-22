@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#f7f7fc">
+<title>יתרה</title>
+<style>
+	html, body { height: 100%; margin: 0; }
+	body {
+		display: flex; align-items: center; justify-content: center; padding: 24px; box-sizing: border-box;
+		background: #f7f7fc; color: #1e1a3c;
+		font: 16px/1.5 Rubik, system-ui, -apple-system, 'Segoe UI', sans-serif;
+	}
+	main { max-width: 360px; text-align: center; display: flex; flex-direction: column; align-items: center; gap: 10px; }
+	img { width: 56px; height: 56px; border-radius: 16px; }
+	h1 { font-size: 18px; margin: 6px 0 0; }
+	p { margin: 0; color: #625e80; }
+	button {
+		margin-top: 8px; height: 52px; padding: 0 24px; border: 0; border-radius: 18px; cursor: pointer;
+		color: #fff; font: inherit; font-weight: 600; background: #4b3bd3;
+	}
+</style>
+</head>
+<body>
+<main>
+	<img src="/icons/icon-192.png" alt="">
+	<h1>אין חיבור לרשת</h1>
+	<p>הדף ייטען כשהחיבור יחזור.</p>
+	<button type="button" onclick="location.reload()">לנסות שוב</button>
+</main>
+<script>
+	// Back online: load the page that was asked for.
+	addEventListener('online', () => location.reload())
+</script>
+</body>
+</html>

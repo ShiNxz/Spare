@@ -1,0 +1,29 @@
+# Build context of apps/api/Dockerfile and apps/web/Dockerfile. Both build from the repo root.
+# The images install their own dependencies from bun.lock and build their own output, so nothing installed or built
+# on a laptop may leak in. Seylo clones from git and never sees gitignored files anyway; this keeps local builds
+# honest and keeps secrets out even then.
+
+# Dependencies (installed inside the image with --frozen-lockfile)
+**/node_modules
+**/.bun
+
+# Build output and caches, regenerated inside the image. A stale tsbuildinfo makes `tsc -b` skip work.
+apps/*/dist
+packages/*/dist
+apps/*/.next
+apps/*/.next-*
+**/*.tsbuildinfo
+**/next-env.d.ts
+**/.cache
+coverage
+**/coverage
+
+# Secrets and local state. Env reaches the containers at run time from Seylo, never through the image.
+**/.env
+**/.env.*
+!.env.example
+**/*.env
+**/*.pem
+**/*.key
+.local
+.data

@@ -1,0 +1,24 @@
+{
+	"extends": "../../tsconfig.base.json",
+	"compilerOptions": {
+		"composite": true,
+		"noEmit": false,
+		"emitDeclarationOnly": true,
+		"outDir": "dist",
+		"tsBuildInfoFile": "dist/tsconfig.tsbuildinfo",
+		"rootDir": ".",
+		"lib": ["ESNext"],
+		"types": ["bun"]
+	},
+	// No `paths` here, ever: the web imports this project's App type, and an alias it cannot resolve turns App into
+	// `any` without a visible error (Whisp's rule).
+	"include": ["app.ts", "jobs.ts", "src/**/*.ts", "scripts/**/*.ts"],
+	"exclude": ["dist", "node_modules", "**/*.test.ts"],
+	"references": [
+		{ "path": "../../packages/core" },
+		{ "path": "../../packages/verifly" },
+		{ "path": "../../packages/banks" },
+		{ "path": "../../packages/supermarkets" },
+		{ "path": "../../packages/db" }
+	]
+}

@@ -1,0 +1,8 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    { "name": "design", "runtimeExecutable": "python3", "runtimeArgs": ["-m", "http.server", "4791", "--directory", "design"], "port": 4791 },
+    { "name": "web", "runtimeExecutable": "bun", "runtimeArgs": ["run", "web:dev"], "port": 4600 },
+    { "name": "api", "runtimeExecutable": "bun", "runtimeArgs": ["run", "api:dev"], "port": 4601 }
+  ]
+}

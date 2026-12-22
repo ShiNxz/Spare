@@ -1,0 +1,37 @@
+{
+	"name": "api",
+	"version": "0.0.0",
+	"private": true,
+	"type": "module",
+	"main": "./app.ts",
+	"types": "./app.ts",
+	"exports": {
+		".": "./app.ts"
+	},
+	"scripts": {
+		"dev": "NODE_ENV=development bun --env-file=../../.env --watch app.ts",
+		"start": "NODE_ENV=production bun app.ts",
+		"jobs:dev": "NODE_ENV=development bun --env-file=../../.env --watch jobs.ts",
+		"jobs:start": "NODE_ENV=production bun jobs.ts",
+		"test": "bun test"
+	},
+	"dependencies": {
+		"@better-auth/mcp": "catalog:",
+		"@better-auth/oauth-provider": "catalog:",
+		"@sinclair/typebox": "catalog:",
+		"better-auth": "catalog:",
+		"core": "workspace:*",
+		"db": "workspace:*",
+		"drizzle-orm": "catalog:",
+		"elysia": "catalog:",
+		"verifly": "workspace:*",
+		"web-push": "catalog:",
+		"@anthropic-ai/sdk": "catalog:",
+		"banks": "workspace:*",
+		"supermarkets": "workspace:*"
+	},
+	"devDependencies": {
+		"@types/bun": "catalog:",
+		"@types/web-push": "catalog:"
+	}
+}

@@ -1,0 +1,21 @@
+{
+	"extends": "../../tsconfig.base.json",
+	"compilerOptions": {
+		// Not composite: Next owns the build. Still type-checked by the root `tsc -b` through the references below,
+		// which is what makes Eden inference real.
+		"noEmit": true,
+		"declaration": false,
+		"declarationMap": false,
+		"lib": ["DOM", "DOM.Iterable", "ESNext"],
+		"types": ["node"],
+		"jsx": "react-jsx",
+		"allowJs": false,
+		"incremental": true,
+		"tsBuildInfoFile": "node_modules/.cache/tsc/tsconfig.tsbuildinfo",
+		"plugins": [{ "name": "next" }],
+		"paths": { "@/*": ["./*"] }
+	},
+	"include": ["next-env.d.ts", "**/*.ts", "**/*.tsx", ".next/types/**/*.ts", ".next/dev/types/**/*.ts"],
+	"exclude": ["node_modules", "dist", "**/*.test.ts", "**/*.test.tsx"],
+	"references": [{ "path": "../../packages/core" }, { "path": "../../packages/backend-api" }, { "path": "../api" }]
+}
