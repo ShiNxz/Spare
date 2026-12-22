@@ -1,6 +1,6 @@
-# CLAUDE.md: יתרה
+# CLAUDE.md: Spare
 
-A private budget app (working name, one constant: `packages/core/src/brand.ts`, and `public/offline.html`). README.md says what it is, how to run it and the layout.
+A private budget app (the name: `packages/core/src/brand.ts`, `public/offline.html`, `public/sw.js`, `template/spare`). README.md says what it is, how to run it and the layout.
 
 ## Commands
 

@@ -10,7 +10,7 @@ import { betterAuth } from 'better-auth'
 import { drizzleAdapter } from 'better-auth/adapters/drizzle'
 import { APIError, createAuthMiddleware, getIP } from 'better-auth/api'
 import { phoneNumber } from 'better-auth/plugins/phone-number'
-import { AppError, authModelEntity, BRAND_NAME, BRAND_NAME_EN, errorBody, newId } from 'core'
+import { AppError, authModelEntity, BRAND_NAME, errorBody, newId } from 'core'
 import {
 	accounts,
 	type Database,
@@ -66,7 +66,7 @@ export interface Auth {
 export const placeholderEmail = (phone: string) => `${phone.replace(/\D/g, '')}@phone.invalid`
 
 const smsTemplate = (phone: string) =>
-	phone.startsWith('+972') ? `קוד הכניסה שלך ל-${BRAND_NAME}: {{code}}` : `Your ${BRAND_NAME_EN} sign-in code: {{code}}`
+	phone.startsWith('+972') ? `קוד הכניסה שלך ל-${BRAND_NAME}: {{code}}` : `Your ${BRAND_NAME} sign-in code: {{code}}`
 
 /** Better Auth endpoints closed over HTTP: no passwords, no email, only a phone. */
 const DISABLED_PATHS = [
@@ -183,7 +183,7 @@ export const createAuth = (
 			environment: env.runtime,
 			mode: env.verifly.mode,
 			// Carriers take Latin letters and digits only.
-			senderName: BRAND_NAME_EN,
+			senderName: BRAND_NAME,
 			defaultCountry: 'IL',
 		})
 

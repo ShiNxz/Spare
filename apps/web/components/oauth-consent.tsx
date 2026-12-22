@@ -49,7 +49,7 @@ export const OAuthConsent = ({ q, data }: { q: string; data: ConsentData }) => {
 			<Art name="spark" size={52} />
 			<div>
 				<h1 className="text-2xl leading-tight font-bold">
-					{name} רוצה להתחבר ל{BRAND_NAME}
+					{name} רוצה להתחבר ל-{BRAND_NAME}
 				</h1>
 				<p className="mt-2 text-mute">
 					היא תראה תנועות, תשלומים קבועים, יתרות ויעדים שלך. פרטי הכניסה לבנק לא עוברים אליה.

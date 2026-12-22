@@ -531,7 +531,7 @@ describe('config', () => {
 		expect(() => client(neverCalled, { mode: 'TEST' as never })).toThrow(TypeError)
 		expect(() => client(neverCalled, { senderName: 'ab' })).toThrow(TypeError)
 		expect(() => client(neverCalled, { senderName: 'x'.repeat(12) })).toThrow(TypeError)
-		for (const senderName of ['יתרה', '12345', 'a-b-c'])
+		for (const senderName of ['שלום', '12345', 'a-b-c'])
 			expect(() => client(neverCalled, { senderName })).toThrow(TypeError)
 		expect(() => client(neverCalled, { template: 'Your code' })).toThrow('{{code}}')
 		expect(() => client(neverCalled, { verifyTimeoutSeconds: 19 })).toThrow(TypeError)

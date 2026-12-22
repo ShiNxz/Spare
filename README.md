@@ -1,4 +1,4 @@
-# יתרה
+# Spare
 
 A private budget app: it reads your bank and card accounts, finds the automatic payments by itself (how much, to whom, when, every month and year) and says what will be left at the end of the month. Hebrew only. A website that installs as an app (PWA).
 

@@ -3,7 +3,7 @@
  * when a page cannot load. It caches nothing else (pages always load fresh, and no balance is left on the
  * device), and never touches the API.
  */
-const CACHE = 'spare-offline-v1'
+const CACHE = 'spare-offline-v2'
 const OFFLINE = '/offline.html'
 const SKIP = /^\/api(\/|$)/
 
@@ -55,11 +55,11 @@ self.addEventListener('push', event => {
 	try {
 		data = event.data ? event.data.json() : {}
 	} catch {
-		data = { title: 'יתרה', body: event.data ? event.data.text() : '' }
+		data = { title: 'Spare', body: event.data ? event.data.text() : '' }
 	}
 	event.waitUntil(
 		(async () => {
-			await self.registration.showNotification(data.title || 'יתרה', {
+			await self.registration.showNotification(data.title || 'Spare', {
 				body: data.body || '',
 				dir: 'auto',
 				icon: '/icons/icon-192.png',
