@@ -87,6 +87,15 @@ const refuse = (status: 'BAD_REQUEST' | 'TOO_MANY_REQUESTS' | 'SERVICE_UNAVAILAB
 
 const providerError = (error: unknown, logger: Logger) => {
 	if (!isVeriflyError(error)) return error
+	// The person sees why; the log has to say it too, or a refused send looks like one that went out.
+	if (error.code === 'invalid_phone' || error.code === 'rate_limited')
+		logger.warn('verifly refused', {
+			code: error.code,
+			operation: error.operation,
+			status: error.httpStatus,
+			detail: error.detail,
+			retryAfterSeconds: error.retryAfterSeconds,
+		})
 	if (error.code === 'invalid_phone')
 		return refuse('BAD_REQUEST', 'INVALID_PHONE_NUMBER', 'That number cannot get an SMS. Check it and try again.')
 	if (error.code === 'rate_limited')
@@ -267,9 +276,19 @@ export const createAuth = (
 				phoneNumberValidator: phone => isValidPhone(phone) && toE164(phone) === phone,
 				signUpOnVerification: { getTempEmail: placeholderEmail, getTempName: () => '' },
 				sendOTP: async ({ phoneNumber: phone }, ctx) => {
-					const giveBack = await allowSms({ env, db, logger, secrets }, phone, ctx?.headers ?? ctx?.request?.headers)
+					const giveBack = await allowSms(
+						{ env, db, logger, secrets },
+						phone,
+						ctx?.headers ?? ctx?.request?.headers,
+					).catch(error => {
+						if (error instanceof APIError)
+							logger.warn('sign-in SMS not sent', { code: error.body?.code, reason: error.body?.params?.reason })
+						throw error
+					})
 					try {
 						await sms.start(phone, { template: smsTemplate(phone) })
+						// Without the number. Past this line a code that never arrives is Verifly's or the carrier's to explain.
+						logger.info('sign-in SMS accepted by the sender')
 					} catch (error) {
 						if (notSent(error)) await giveBack()
 						throw providerError(error, logger)
