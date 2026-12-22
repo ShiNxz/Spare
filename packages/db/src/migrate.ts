@@ -12,7 +12,7 @@ import { describeTarget } from './target'
  * Applies drizzle/ to the database. Callers: a production api at
  * boot (apps/api lib/boot-migrations.ts), `bun db:migrate` (the owner's remote
  * dev database, which passes --shared), `bun db:migrate:agent` (the sandbox's
- * yitra_agent) and createTestDatabase's `migrate()`.
+ * spare_agent) and createTestDatabase's `migrate()`.
  *
  * Two of them can run at once: two agents migrating the sandbox, or an old and
  * a new api during a deploy. Drizzle's migrator takes no lock, and

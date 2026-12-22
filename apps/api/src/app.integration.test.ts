@@ -354,7 +354,7 @@ run('api', () => {
 		const { data } = await call(b, 'POST', '/me/intake')
 		const send = (token: string, amount: string) =>
 			call('', 'POST', '/intake/apple-pay', { amount, merchant: 'AM:PM' }, { authorization: `Bearer ${token}` })
-		expect((await send('yitra_in_wrongwrongwrongwrong', '10')).status).toBe(401)
+		expect((await send('spare_in_wrongwrongwrongwrong', '10')).status).toBe(401)
 		expect((await send(data.token, '₪42.90')).status).toBe(200)
 		const [me] = await base.db.select().from(users).where(eq(users.phoneNumber, '+972542345632'))
 		const userId = me?.id ?? ''

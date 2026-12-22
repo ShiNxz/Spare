@@ -25,7 +25,7 @@ import { Button } from './ui'
  * sent to the server, so it works offline. The passkey's id stays in localStorage; the cookie only says "locked", so
  * the server draws the curtain and not the amounts.
  */
-const KEY = 'yitra-lock'
+const KEY = 'spare-lock'
 export const LOCK_MINUTES = [1, 5, 15] as const
 export type LockMinutes = (typeof LOCK_MINUTES)[number]
 

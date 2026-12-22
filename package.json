@@ -1,5 +1,5 @@
 {
-	"name": "yitra",
+	"name": "spare",
 	"version": "0.1.0",
 	"description": "A private budget app: finds your automatic payments, says what is left at the end of the month",
 	"private": true,
@@ -49,7 +49,7 @@
 		"api:dev": "cd apps/api && bun run dev",
 		"jobs:dev": "cd apps/api && bun run jobs:dev",
 		"db:generate": "cd packages/db && bun run generate",
-		"db:migrate": "cd packages/db && DATABASE_URL=postgres://yitra@127.0.0.1:5470/yitra bun src/migrate.ts",
+		"db:migrate": "cd packages/db && DATABASE_URL=postgres://spare@127.0.0.1:5470/spare bun src/migrate.ts",
 		"infra:up": "bun tools/infra.ts up",
 		"infra:down": "bun tools/infra.ts down",
 		"infra:status": "bun tools/infra.ts status",
@@ -61,7 +61,7 @@
 		"format:fix": "biome format --write .",
 		"check": "bun typecheck && bun lint && bun test",
 		"test": "bun test",
-		"test:integration": "INTEGRATION=1 TEST_DATABASE_URL=postgres://yitra@127.0.0.1:5470/postgres bun test integration"
+		"test:integration": "INTEGRATION=1 TEST_DATABASE_URL=postgres://spare@127.0.0.1:5470/postgres bun test integration"
 	},
 	"devDependencies": {
 		"@biomejs/biome": "catalog:",

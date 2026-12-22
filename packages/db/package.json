@@ -11,7 +11,7 @@
 	},
 	"scripts": {
 		"generate": "drizzle-kit generate",
-		"studio": "DATABASE_URL=postgres://yitra@127.0.0.1:5470/yitra drizzle-kit studio",
+		"studio": "DATABASE_URL=postgres://spare@127.0.0.1:5470/spare drizzle-kit studio",
 		"test": "bun test"
 	},
 	"dependencies": {

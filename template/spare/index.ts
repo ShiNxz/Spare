@@ -27,7 +27,7 @@ export function generate(input: Input) {
   });
   return {
     services: [
-      { type: "postgres", data: { serviceName: db, version: "18", database: "yitra" } },
+      { type: "postgres", data: { serviceName: db, version: "18", database: "spare" } },
       { type: "app", data: { serviceName: api, source: image("api"), env: server, ports: [4601] } },
       { type: "app", data: { serviceName: jobs, source: image("jobs"), env: server } },
       {

@@ -8,7 +8,7 @@
  * Homebrew's binaries (postgres, initdb, pg_ctl, psql, createdb), with every
  * byte of data under .data/ (gitignored), so the owner sets nothing up.
  * Postgres listens on 127.0.0.1:5470 only, with its socket inside .data/pg,
- * superuser `yitra` and trust auth for local connections. `yitra_agent` is the
+ * superuser `spare` and trust auth for local connections. `spare_agent` is the
  * agent stack's database (`bun dev:agent`); tests create and drop their own.
  * The owner's `bun dev` never uses it: that runs on the remote dev database.
  *
@@ -30,10 +30,10 @@ const PG = {
 	log: join(DATA, 'pg.log'),
 	host: '127.0.0.1',
 	port: 5470,
-	user: 'yitra',
+	user: 'spare',
 	major: 18,
-	// The agent stack's database (bun dev:agent, bun db:migrate:agent). Tests make their own yitra_t_* ones.
-	databases: ['yitra', 'yitra_agent'],
+	// The agent stack's database (bun dev:agent, bun db:migrate:agent). Tests make their own spare_t_* ones.
+	databases: ['spare', 'spare_agent'],
 } as const
 
 /** Homebrew's prefixes after the caller's PATH, so a shell without them still finds the binaries. */
@@ -187,7 +187,7 @@ const initPostgres = () => {
 	writeFileSync(
 		conf,
 		`${readFileSync(conf, 'utf8')}
-# --- Yitra project-local settings (tools/infra.ts) ---
+# --- Spare project-local settings (tools/infra.ts) ---
 listen_addresses = '${PG.host}'
 port = ${PG.port}
 unix_socket_directories = '.'
@@ -199,7 +199,7 @@ max_connections = 200
 	// Replaces initdb's file: trust for local connections only, nothing for other hosts.
 	writeFileSync(
 		join(PG.data, 'pg_hba.conf'),
-		`# Yitra project-local cluster (tools/infra.ts). Trust, local connections only.
+		`# Spare project-local cluster (tools/infra.ts). Trust, local connections only.
 # TYPE  DATABASE  USER  ADDRESS       METHOD
 local   all       all                 trust
 host    all       all   127.0.0.1/32  trust
@@ -260,7 +260,7 @@ const statusPostgres = (): boolean => {
 	}
 	console.log(`postgres: up, ${version.out} on ${PG.host}:${PG.port}, user ${PG.user}, data ${PG.data}`)
 	console.log(`  databases: ${databases.out.split('\n').join(', ')}`)
-	console.log(`  connect:   psql -h ${PG.host} -p ${PG.port} -U ${PG.user} -d yitra_agent`)
+	console.log(`  connect:   psql -h ${PG.host} -p ${PG.port} -U ${PG.user} -d spare_agent`)
 	return true
 }
 

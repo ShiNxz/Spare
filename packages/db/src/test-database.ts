@@ -5,14 +5,14 @@ import { connectionTarget, isLoopbackDatabaseUrl } from './target'
 
 /**
  * A throwaway database for integration tests (INTEGRATION=1): created
- * as `yitra_t_<label>_<random>` on the server in TEST_DATABASE_URL (or
+ * as `spare_t_<label>_<random>` on the server in TEST_DATABASE_URL (or
  * DATABASE_URL), migrated on demand and dropped by `drop()`. That is the
  * project's own Postgres (`bun infra:up`, 127.0.0.1:5470), reached through its
  * maintenance database:
  *
- *   INTEGRATION=1 DATABASE_URL=postgres://yitra@127.0.0.1:5470/postgres bun test packages/db
+ *   INTEGRATION=1 DATABASE_URL=postgres://spare@127.0.0.1:5470/postgres bun test packages/db
  *
- * It never touches `yitra` or `yitra_agent` (dev data) or another machine:
+ * It never touches `spare` or `spare_agent` (dev data) or another machine:
  * tools/test-setup.ts refuses those as DATABASE_URL, and this refuses them as
  * the admin connection too, reading the host and name pg will really use
  * (target.ts).
@@ -20,7 +20,7 @@ import { connectionTarget, isLoopbackDatabaseUrl } from './target'
  * Not exported from the package: tests import it by path.
  */
 
-const DEV_DATABASES = new Set(['yitra', 'yitra_agent'])
+const DEV_DATABASES = new Set(['spare', 'spare_agent'])
 
 export interface TestDatabase {
 	name: string
@@ -53,7 +53,7 @@ const withClient = async <T>(url: string, work: (client: pg.Client) => Promise<T
 export const createTestDatabase = async (label: string): Promise<TestDatabase> => {
 	if (!/^[a-z][a-z0-9_]{0,20}$/.test(label)) throw new Error(`Unusual test database label: ${label}`)
 	const adminUrl = testAdminUrl()
-	const name = `yitra_t_${label}_${crypto.randomUUID().replaceAll('-', '').slice(0, 10)}`
+	const name = `spare_t_${label}_${crypto.randomUUID().replaceAll('-', '').slice(0, 10)}`
 	await withClient(adminUrl, client => client.query(`create database ${name}`))
 
 	const url = new URL(adminUrl)

@@ -21,6 +21,8 @@ import { createTestDatabase, type TestDatabase } from '../../../packages/db/src/
 import { createDeps } from './deps'
 import { loadEnv } from './env'
 import { refreshPerson, saveTransactions } from './lib/finance'
+import { silentLogger } from './lib/logger'
+import { refreshMarket } from './lib/market'
 import { createApp } from './server'
 
 const run = process.env.INTEGRATION === '1' ? describe : describe.skip
@@ -957,6 +959,41 @@ run('money', () => {
 			expect(others.every((m: { income: number; spent: number }) => !m.income && !m.spent)).toBe(true)
 			expect((await call(null, 'GET', '/trends')).status).toBe(401)
 			expect((await call(a, 'GET', '/trends?months=99')).status).toBe(422)
+		})
+
+		test('branches: the list that ships until the chain publishes one, and never over it', async () => {
+			const a = await person('נגב')
+			// Far from every branch, so no prices and no addresses are looked up.
+			await base.db.update(profiles).set({ homeLat: 30.61, homeLon: 34.8 }).where(eq(profiles.userId, a.id))
+			const rami = '7290058140886'
+			let published: string | null = null
+			const pass = () =>
+				refreshMarket({ db: base.db, logger: silentLogger }, chain => ({
+					stores: async () => (chain.id === rami ? published : null),
+					prices: async () => null,
+				}))
+			const branches = () => base.db.select().from(superStores).where(eq(superStores.chainId, rami))
+			const age = () =>
+				base.db
+					.update(superChains)
+					.set({ storesAt: new Date(0) })
+					.where(eq(superChains.id, rami))
+			await pass()
+			expect((await branches()).length).toBe(98)
+			expect((await branches()).every(b => b.lat !== null)).toBe(true)
+			published =
+				'<Store><SubChainID>001</SubChainID><StoreID>001</StoreID><StoreName>שם חדש</StoreName><Address>האומן 15</Address><City>3000</City></Store>'
+			published = `<SubChain><SubChainID>001</SubChainID>${published}</SubChain>`
+			await age()
+			await pass()
+			const name = async () => (await branches()).find(b => b.code === '001-001')?.name
+			expect(await name()).toBe('שם חדש')
+			published = null
+			await age()
+			await pass()
+			expect(await name()).toBe('שם חדש')
+			await base.db.delete(superChains)
+			await base.db.update(profiles).set({ homeLat: null, homeLon: null }).where(eq(profiles.userId, a.id))
 		})
 
 		test('shopping: compares the asker’s own list, and the place sent is not kept', async () => {

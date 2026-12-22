@@ -95,7 +95,7 @@ const Restore = () => {
 		if (file.size > MAX_BYTES) return setError('הקובץ גדול מדי. גיבוי של האפליקציה קטן מ-24MB')
 		try {
 			const body = JSON.parse(await file.text()) as Record<string, unknown> | null
-			if (typeof body?.format !== 'string' || !body.format.startsWith('yitra-backup-'))
+			if (typeof body?.format !== 'string' || !body.format.startsWith('spare-backup-'))
 				return setError('זה לא קובץ גיבוי של האפליקציה. צריך קובץ JSON שירד מכאן')
 			setPicked({
 				body,

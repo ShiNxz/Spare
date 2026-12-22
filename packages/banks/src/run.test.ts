@@ -5,7 +5,7 @@ import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { scrape } from './run'
 
-const dir = mkdtempSync(join(tmpdir(), 'yitra-banks-'))
+const dir = mkdtempSync(join(tmpdir(), 'spare-banks-'))
 afterAll(() => rmSync(dir, { recursive: true, force: true }))
 
 /** A worker that prints these lines and ends. */

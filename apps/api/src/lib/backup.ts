@@ -21,7 +21,7 @@ import {
 import { lockRefresh } from './finance'
 import { shoppingScope } from './market'
 
-const FORMAT = 'yitra-backup-1'
+const FORMAT = 'spare-backup-1'
 
 const restoring = new Map<string, Promise<unknown>>()
 /** Marks a person's restore as running until it ends either way. */

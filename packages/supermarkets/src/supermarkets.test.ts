@@ -1,11 +1,31 @@
 import { describe, expect, test } from 'bun:test'
-import { CHAINS, cityOf, cityOfStore, decode, parsePrices, parseStores, portalOf, searchCities } from './index'
+import {
+	CHAINS,
+	cityOf,
+	cityOfStore,
+	decode,
+	knownStores,
+	parsePrices,
+	parseStores,
+	portalOf,
+	searchCities,
+} from './index'
 
 describe('files', () => {
 	test('branches: padded codes, online ones left out', () => {
 		const xml =
 			'<Chain><SubChains><SubChain><SubChainID>1</SubChainID><Stores><Store><StoreID>34</StoreID><StoreType>1</StoreType><StoreName>א &amp; ב</StoreName><Address>הבנים 46</Address><City>6400</City></Store><Store><StoreID>9</StoreID><StoreType>2</StoreType></Store></Stores></SubChain></SubChains></Chain>'
 		expect(parseStores(xml)).toEqual([{ code: '001-034', name: 'א & ב', address: 'הבנים 46', city: '6400' }])
+	})
+	test('the lists that ship: every branch is in a known city', () => {
+		const lists = CHAINS.map(chain => knownStores(chain.id)).filter(list => list.length)
+		expect(lists.map(list => list.length)).toEqual([98, 24])
+		for (const store of lists.flat()) {
+			expect(store.code).toMatch(/^\d{3}-\d{3}$/)
+			expect(store.name).not.toBe('')
+			expect(cityOfStore(store)).not.toBeNull()
+		}
+		expect(new Set(lists.flat().map(store => store.code + store.name)).size).toBe(122)
 	})
 	test('prices: agorot, real barcodes only', () => {
 		const item = (code: string, price: string) =>

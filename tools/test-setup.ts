@@ -3,8 +3,8 @@
  *
  * Unit tests are hermetic: DATABASE_URL points at a closed port and Verifly is blanked.
  * Integration tests (`*.integration.test.ts`, INTEGRATION=1) build their own
- * throwaway database (`yitra_t_<label>_<random>` on the local cluster, dropped after) through packages/db's
- * createTestDatabase, and never touch `yitra` (the dev stack's data) or another machine.
+ * throwaway database (`spare_t_<label>_<random>` on the local cluster, dropped after) through packages/db's
+ * createTestDatabase, and never touch `spare` (the dev stack's data) or another machine.
  */
 process.env.NODE_ENV ??= 'test'
 process.env.TZ ??= 'UTC'
@@ -14,7 +14,7 @@ process.env.VERIFLY_TOKEN = ''
 
 const CLOSED_DATABASE_URL = 'postgres://test:test@127.0.0.1:1/test-not-used'
 
-const DEV_DATABASES = new Set(['yitra', 'yitra_agent'])
+const DEV_DATABASES = new Set(['spare', 'spare_agent'])
 
 if (process.env.INTEGRATION !== '1') {
 	// Unit tests: a closed port, so a test that reaches for Postgres fails instead of passing by accident.
@@ -37,7 +37,7 @@ if (process.env.INTEGRATION !== '1') {
 		if (DEV_DATABASES.has(name)) {
 			throw new Error(
 				`test-setup: ${key} points at the dev database "${name}". ` +
-					'Integration tests create their own (yitra_t_<label>_<random>) and drop it after.',
+					'Integration tests create their own (spare_t_<label>_<random>) and drop it after.',
 			)
 		}
 	}

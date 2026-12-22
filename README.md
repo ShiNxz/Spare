@@ -25,7 +25,7 @@ Web on http://localhost:4600, API on 4601, Postgres on 5470. In development no S
 - `packages/banks` - reads one bank in a Node process of its own.
 - `packages/supermarkets` - the official price files, per branch.
 - `packages/verifly` - SMS codes.
-- `template/yitra` - the Seylo template.
+- `template/spare` - the Seylo template.
 
 ## Checks
 
@@ -49,12 +49,12 @@ Three images (`apps/web/Dockerfile`, `apps/api/Dockerfile`, `apps/api/jobs.Docke
 
 ### The running one
 
-Seylo project `Yitra` on node `il-ra` (in Israel: banks may refuse addresses from abroad), built by hand from this repository's `main`, with no deploy on push. Services: `db` (Postgres 18, backed up every night, 14 kept), `api` (applies migrations when it starts), `jobs`, `web` (https://yitra.il-1.sey.lue.my). `api` and `jobs` need the same `BETTER_AUTH_SECRET`, `SEAL_KEYS`, `VERIFLY_TOKEN` and `ANTHROPIC_API_KEY`; the owner pastes them in Seylo, never through an agent. Deploy the API first, then the jobs, then the web.
+Seylo project `Spare` on node `il-ra` (in Israel: banks may refuse addresses from abroad), built by hand from this repository's `main`, with no deploy on push. Services: `db` (Postgres 18, backed up every night, 14 kept), `api` (applies migrations when it starts), `jobs`, `web` (https://spare.lue.my). `api` and `jobs` need the same `BETTER_AUTH_SECRET`, `SEAL_KEYS`, `VERIFLY_TOKEN` and `ANTHROPIC_API_KEY`; the owner pastes them in Seylo, never through an agent. Deploy the API first, then the jobs, then the web.
 
 ## Limits worth knowing
 
 - Bank logins are used through [israeli-bank-scrapers](https://github.com/eshaham/israeli-bank-scrapers). Banks change their sites, and using a login this way may be against their terms.
 - Who has an account can be found out. The sign-in page says why a code was not sent (a country that is not open, too many new numbers today), and numbers with an account skip those limits. Each number found gets a real SMS, and one address can send 200 a day to such numbers. The clear reasons were kept on purpose.
 - After wrong details the app stops and waits: repeated tries lock an account at the bank.
-- Rami Levi and Osher Ad publish prices but no list of branches, so they are left out of the "near me" comparison.
+- Rami Levi and Osher Ad publish their list of branches only on some days. Until the app catches one, it uses each chain's last published list, kept in `packages/supermarkets/src/known-stores.json`.
 - The money manager uses Claude Opus 5.6, which requires 30-day data retention at Anthropic. It is off until each person turns it on.

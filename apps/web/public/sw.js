@@ -1,9 +1,9 @@
 /*
- * Yitra's service worker, hand-written and small: push notifications, what a tap on one opens, and an offline page
+ * Spare's service worker, hand-written and small: push notifications, what a tap on one opens, and an offline page
  * when a page cannot load. It caches nothing else (pages always load fresh, and no balance is left on the
  * device), and never touches the API.
  */
-const CACHE = 'yitra-offline-v1'
+const CACHE = 'spare-offline-v1'
 const OFFLINE = '/offline.html'
 const SKIP = /^\/api(\/|$)/
 

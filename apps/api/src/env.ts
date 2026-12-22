@@ -94,7 +94,7 @@ const base64urlBytes = (value: string): number | null =>
 const vapidFrom = (secret: string) => {
 	const ecdh = createECDH('prime256v1')
 	for (let round = 0; ; round++) {
-		const key = Buffer.from(hkdfSync('sha256', secret, 'yitra', `vapid ${round}`, 32))
+		const key = Buffer.from(hkdfSync('sha256', secret, 'spare', `vapid ${round}`, 32))
 		try {
 			// Refused about once in 2^32: a number outside the curve's order.
 			ecdh.setPrivateKey(key)

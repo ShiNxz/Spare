@@ -25,7 +25,7 @@ schema:
     registry:
       type: "string"
       title: "Images"
-      description: "הכתובת בלי שם השירות והגרסה, למשל ghcr.io/my-org/yitra. נמשכים ממנה -web, -api ו--jobs."
+      description: "הכתובת בלי שם השירות והגרסה, למשל ghcr.io/my-org/spare. נמשכים ממנה -web, -api ו--jobs."
     version:
       type: "string"
       title: "גרסה"

@@ -10,8 +10,8 @@ export const SCOPE_OFFLINE = 'offline_access'
 export const OAUTH_SCOPES = [SCOPE_READ, SCOPE_WRITE, SCOPE_OFFLINE]
 
 /** Tokens start with these, so a leaked one is easy to spot in logs and secret scanners. */
-export const ACCESS_TOKEN_PREFIX = 'yitra_at_'
-export const REFRESH_TOKEN_PREFIX = 'yitra_rt_'
+export const ACCESS_TOKEN_PREFIX = 'spare_at_'
+export const REFRESH_TOKEN_PREFIX = 'spare_rt_'
 
 /** The MCP server's address: the resource every token is for. */
 export const mcpResource = (webUrl: string) => `${webUrl}/api/mcp`

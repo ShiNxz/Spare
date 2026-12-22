@@ -20,7 +20,7 @@ import {
 	type SuperStore,
 	desc,
 } from 'db'
-import { CHAINS, cityOfStore, geocode, parsePrices, parseStores, portalOf } from 'supermarkets'
+import { CHAINS, cityOfStore, geocode, knownStores, parsePrices, parseStores, portalOf } from 'supermarkets'
 import { householdOf, profileOf } from './finance'
 import type { Logger } from './logger'
 
@@ -226,7 +226,9 @@ export const refreshMarket = async (
 		if (!row?.storesAt || now - row.storesAt.getTime() > STORES_EVERY_MS) {
 			try {
 				const xml = await portal.stores()
-				const stores = xml ? parseStores(xml) : []
+				const listed = xml ? parseStores(xml) : []
+				// A list that was read once is newer than the one that ships with the code.
+				const stores = listed.length || row?.storesAt ? listed : knownStores(chain.id)
 				if (stores.length) {
 					const values = stores.map(store => {
 						const city = cityOfStore(store)

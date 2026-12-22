@@ -108,7 +108,7 @@ export const AppsSettings = ({ address, apps }: { address: string; apps: App[] }
 						<Steps>
 							<div className="flex flex-col gap-2">
 								<p>מריצים בטרמינל:</p>
-								<CopyLine label="פקודה" value={`claude mcp add --transport http yitra ${address}`} wrap />
+								<CopyLine label="פקודה" value={`claude mcp add --transport http spare ${address}`} wrap />
 							</div>
 							<p>
 								בתוך Claude Code כותבים <bdi className="font-semibold">/mcp</bdi>, בוחרים בחיבור ומאשרים בדפדפן

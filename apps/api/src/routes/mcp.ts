@@ -1,5 +1,5 @@
 /**
- * The MCP endpoint, `POST /api/mcp` with `Authorization: Bearer yitra_at_...` (an OAuth access token from
+ * The MCP endpoint, `POST /api/mcp` with `Authorization: Bearer spare_at_...` (an OAuth access token from
  * Better Auth's provider, auth.ts). Every call looks its token up (so disconnecting works at once), then runs as the
  * person who connected it.
  */

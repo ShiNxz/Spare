@@ -166,7 +166,7 @@ export const meRoutes = (deps: Deps) => {
 				'/me/intake',
 				async ({ viewer: { user } }) => {
 					await profileOf(db, user.id)
-					const token = `yitra_in_${Buffer.from(crypto.getRandomValues(new Uint8Array(24))).toString('base64url')}`
+					const token = `spare_in_${Buffer.from(crypto.getRandomValues(new Uint8Array(24))).toString('base64url')}`
 					await db
 						.update(profiles)
 						.set({ intakeHash: sha256(token) })

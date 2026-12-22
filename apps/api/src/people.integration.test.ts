@@ -753,7 +753,7 @@ run('people', () => {
 		...over,
 	})
 	const restore = (body: Record<string, unknown>) =>
-		call(a, 'POST', '/me/restore', { format: 'yitra-backup-1', ...body })
+		call(a, 'POST', '/me/restore', { format: 'spare-backup-1', ...body })
 
 	test('a backup with impossible days is refused, and a stored one does not hang', async () => {
 		// A day ahead, so that a server without the check answers instead of hanging this test.

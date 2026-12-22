@@ -5,7 +5,7 @@
  * path there, so this file must stay free of other workspace imports).
  *
  * Not `new URL(url).hostname`: pg lets a `?host=` param override the host in
- * the URL, so `postgres://u:p@127.0.0.1/yitra?host=db.remote.example.com`
+ * the URL, so `postgres://u:p@127.0.0.1/spare?host=db.remote.example.com`
  * looked local to the URL check and connected to the remote host. pg also
  * falls back to PGHOST and then localhost when the URL names no host. Asking
  * pg's parser gives the host it will dial, whatever the spelling.
@@ -40,7 +40,7 @@ export const isLoopbackDatabaseUrl = (connectionString: string | null | undefine
 	return target !== null && LOOPBACK_HOSTS.has(target.host)
 }
 
-/** Where a connection string points, without credentials: `yitra_agent on 127.0.0.1:5470`. */
+/** Where a connection string points, without credentials: `spare_agent on 127.0.0.1:5470`. */
 export const describeTarget = (connectionString: string): { local: boolean; label: string } => {
 	const target = connectionTarget(connectionString)
 	if (!target) return { local: false, label: '(unparseable DATABASE_URL)' }

@@ -14,7 +14,7 @@ const random = (bytes: number) => Buffer.from(crypto.getRandomValues(new Uint8Ar
 writeFileSync(
 	file,
 	[
-		'DATABASE_URL=postgres://yitra@127.0.0.1:5470/yitra',
+		'DATABASE_URL=postgres://spare@127.0.0.1:5470/spare',
 		'WEB_URL=http://localhost:4600',
 		'API_INTERNAL_URL=http://127.0.0.1:4601',
 		'API_PORT=4601',
