@@ -22,6 +22,7 @@ import {
 	users,
 } from 'db'
 import { AppError, addDays, addMonths, cycleOf, merchantKeyOf, today } from 'core'
+import { type OtpSender, VeriflyError } from 'verifly'
 import { createTestDatabase, type TestDatabase } from '../../../packages/db/src/test-database'
 import { createAuth } from './auth'
 import { createDeps } from './deps'
@@ -174,9 +175,9 @@ run('limits', () => {
 		},
 		verify: async (phone: string) => ({ phone }),
 	}
-	const appWith = (change: Partial<ApiEnv>) => {
+	const appWith = (change: Partial<ApiEnv>, sender: OtpSender = sms) => {
 		const own = { ...env, ...change }
-		return createApp({ ...deps, env: own, auth: createAuth(own, base.db, deps.logger, deps.secrets, { sms }) })
+		return createApp({ ...deps, env: own, auth: createAuth(own, base.db, deps.logger, deps.secrets, { sms: sender }) })
 	}
 	const send = async (app: ReturnType<typeof createApp>, phoneNumber: string, address?: string) => {
 		const response = await app.handle(
@@ -256,8 +257,30 @@ run('limits', () => {
 		expect(wait).toBeLessThanOrEqual(3_600_000)
 	})
 
+	test('SMS: a send Verifly refused is not counted against the number, one that may have gone out is', async () => {
+		let status = 400
+		const failing = {
+			provider: 'test',
+			start: async () => {
+				throw new VeriflyError('unknown', { operation: 'start', httpStatus: status })
+			},
+			verify: async (phone: string) => ({ phone }),
+		}
+		const app = appWith({ production: true }, failing)
+		const total = await usedIn(base.db, 'sms:new', DAY)
+		for (let i = 0; i < 7; i++) expect((await send(app, phone(5), '203.0.113.55')).status).toBe(503)
+		expect(await usedIn(base.db, `sms:sent-day:${number(phone(5))}`, DAY)).toBe(0)
+		expect(await usedIn(base.db, 'sms:new', DAY)).toBe(total)
+		// The address still pays, so nobody can make us ask Verifly without end.
+		expect(await usedIn(base.db, `sms:address:${deps.secrets.tag('address/203.0.113.55')}`, DAY)).toBe(7)
+		expect((await send(appWith({ production: true }), phone(5), '203.0.113.55')).status).toBe(200)
+		status = 502
+		for (let i = 0; i < 4; i++) expect((await send(app, phone(5), '203.0.113.55')).status).toBe(503)
+		expect((await send(app, phone(5), '203.0.113.55')).data.params.reason).toBe('sms_number')
+	})
+
 	test('SMS: ten a day to one number', async () => {
-		await record(base.db, `sms:number-day:${number(phone(2))}`, DAY, 9)
+		await record(base.db, `sms:sent-day:${number(phone(2))}`, DAY, 9)
 		const app = appWith({ production: true })
 		expect((await send(app, phone(2), '203.0.113.60')).status).toBe(200)
 		expect((await send(app, phone(2), '203.0.113.61')).status).toBe(429)
@@ -268,7 +291,7 @@ run('limits', () => {
 		// One /64 is one address.
 		for (let i = 0; i < 20; i++) expect((await send(app, phone(100 + i), `2001:db8:1:2::${i + 1}`)).status).toBe(200)
 		expect((await send(app, phone(130), '2001:db8:1:2::99')).data.params.reason).toBe('sms_address')
-		expect(await usedIn(base.db, `sms:number-day:${number(phone(130))}`, DAY)).toBe(0)
+		expect(await usedIn(base.db, `sms:sent-day:${number(phone(130))}`, DAY)).toBe(0)
 		expect((await send(app, phone(130), '2001:db8:1:3::1')).status).toBe(200)
 		// Whoever used the address up does not lock out a person who has an account behind it.
 		await person(phone(131))
@@ -284,7 +307,7 @@ run('limits', () => {
 		for (let i = 0; i < 12; i++) expect((await send(app, phone(140), address)).status).toBe(i < 5 ? 200 : 429)
 		expect((await send(app, phone(141), address)).status).toBe(200)
 		expect((await send(app, phone(142), address)).data.params.reason).toBe('sms_address')
-		expect(await usedIn(base.db, `sms:number-day:${number(phone(142))}`, DAY)).toBe(0)
+		expect(await usedIn(base.db, `sms:sent-day:${number(phone(142))}`, DAY)).toBe(0)
 		expect((await send(app, phone(142), other)).status).toBe(200)
 		// New numbers there have their own twenty.
 		expect((await send(app, phone(143), address)).status).toBe(200)
@@ -292,7 +315,7 @@ run('limits', () => {
 
 	test('SMS: when the hour and the day are both used up, the time told is the next day', async () => {
 		const app = appWith({ production: true })
-		await record(base.db, `sms:number-day:${number(phone(4))}`, DAY, 5)
+		await record(base.db, `sms:sent-day:${number(phone(4))}`, DAY, 5)
 		for (let i = 0; i < 5; i++) expect((await send(app, phone(4), '203.0.113.95')).status).toBe(200)
 		const refused = await send(app, phone(4), '203.0.113.95')
 		expect(refused.data.params).toEqual({ reason: 'sms_number', retryAt: opensAt(DAY) })
@@ -323,7 +346,7 @@ run('limits', () => {
 		const app = appWith({ production: true })
 		expect((await send(app, phone(203), '198.51.100.7')).status).toBe(200)
 		const keys = (await base.db.select().from(usageCounters)).map(c => c.key).join()
-		expect(keys).toContain('sms:number-day:')
+		expect(keys).toContain('sms:sent-day:')
 		expect(keys).not.toContain(phone(203).slice(1))
 		expect(keys).not.toContain('198.51.100')
 	})
@@ -699,7 +722,12 @@ run('limits', () => {
 			const { titles, push } = pusher()
 			const phoneNumber = phone(416)
 			const own = appWith({})
-			const app = createApp({ ...deps, env, push, auth: createAuth(env, base.db, deps.logger, deps.secrets, { sms }) })
+			const app = createApp({
+				...deps,
+				env,
+				push,
+				auth: createAuth(env, base.db, deps.logger, deps.secrets, { sms }),
+			})
 			await send(own, phoneNumber)
 			const post = (path: string, body: unknown, cookie = '') =>
 				app.handle(

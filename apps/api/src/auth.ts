@@ -124,12 +124,16 @@ const refuseSms = (reason: 'sms_address' | 'sms_number' | 'sms_total', windowMs:
  * address or the day is used up, is refused with the reason, and a number with an account is not. Saying "sent" to
  * everyone would hide it, and leave a new person waiting for a code that never comes. What is left is slow and loud:
  * every number found costs its owner a real SMS, and one address gets 200 a day.
+ *
+ * Answers with how to give the count back when Verifly refused and no SMS went out. The address keeps its count: it is
+ * what bounds how often someone can make us ask.
  */
 const allowSms = async (
 	{ env, db, logger, secrets }: { env: ApiEnv; db: Database; logger: Logger; secrets: Secrets },
 	phone: string,
 	headers: Headers | undefined,
-) => {
+): Promise<() => Promise<void>> => {
+	const at = Date.now()
 	const number = secrets.tag(`phone/${phone}`)
 	const limits = env.production ? SMS_LIMITS : LOOSE_SMS_LIMITS
 	const [known] = await db.select({ id: users.id }).from(users).where(eq(users.phoneNumber, phone))
@@ -146,28 +150,41 @@ const allowSms = async (
 	const address = headers && getIP(headers, { advanced: { ipAddress: { trustedProxies: env.trustedProxies } } })
 	const addressKey = `sms:address${known ? '-known' : ''}:${secrets.tag(`address/${address}`)}`
 	const addressMax = known ? limits.addressKnownDay : limits.addressDay
-	if (address && !(await reserve(db, addressKey, { windowMs: DAY, max: addressMax })))
+	if (address && !(await reserve(db, addressKey, { windowMs: DAY, max: addressMax }, 1, at)))
 		throw refuseSms('sms_address', DAY, 'Too many codes were asked for from this address today.')
 	for (const [name, windowMs, max] of [
 		['hour', HOUR, limits.numberHour],
 		['day', DAY, limits.numberDay],
 	] as const)
-		if (!(await reserve(db, `sms:number-${name}:${number}`, { windowMs, max }))) {
+		if (!(await reserve(db, `sms:sent-${name}:${number}`, { windowMs, max }, 1, at))) {
 			// Nothing was sent: asking again and again for one number must not use the address up for the others.
-			if (address) await record(db, addressKey, DAY, -1)
+			if (address) await record(db, addressKey, DAY, -1, at)
 			// The next hour does not help when the day is used up too.
-			const dayUsed = (await usedIn(db, `sms:number-day:${number}`, DAY)) >= limits.numberDay
+			const dayUsed = (await usedIn(db, `sms:sent-day:${number}`, DAY, at)) >= limits.numberDay
 			throw refuseSms(
 				'sms_number',
 				dayUsed ? DAY : windowMs,
 				'Too many codes were sent to this number. Try again later.',
 			)
 		}
-	if (!known && !(await reserve(db, 'sms:new', { windowMs: DAY, max: env.signup.smsDailyMax }))) {
+	if (!known && !(await reserve(db, 'sms:new', { windowMs: DAY, max: env.signup.smsDailyMax }, 1, at))) {
 		logger.error('daily SMS limit for new numbers reached', { max: env.signup.smsDailyMax })
 		throw refuseSms('sms_total', DAY, 'No more new accounts can be opened today.')
 	}
+	return async () => {
+		await record(db, `sms:sent-hour:${number}`, HOUR, -1, at)
+		await record(db, `sms:sent-day:${number}`, DAY, -1, at)
+		if (!known) await record(db, 'sms:new', DAY, -1, at)
+	}
 }
+
+/** Verifly answers 4xx before it sends. After a 5xx or no answer the SMS may be on its way, so that one stays counted. */
+const notSent = (error: unknown) =>
+	isVeriflyError(error) &&
+	error.code !== 'timeout' &&
+	error.httpStatus !== null &&
+	error.httpStatus >= 400 &&
+	error.httpStatus < 500
 
 export const createAuth = (
 	env: ApiEnv,
@@ -250,10 +267,11 @@ export const createAuth = (
 				phoneNumberValidator: phone => isValidPhone(phone) && toE164(phone) === phone,
 				signUpOnVerification: { getTempEmail: placeholderEmail, getTempName: () => '' },
 				sendOTP: async ({ phoneNumber: phone }, ctx) => {
-					await allowSms({ env, db, logger, secrets }, phone, ctx?.headers ?? ctx?.request?.headers)
+					const giveBack = await allowSms({ env, db, logger, secrets }, phone, ctx?.headers ?? ctx?.request?.headers)
 					try {
 						await sms.start(phone, { template: smsTemplate(phone) })
 					} catch (error) {
+						if (notSent(error)) await giveBack()
 						throw providerError(error, logger)
 					}
 				},
