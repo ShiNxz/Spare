@@ -244,17 +244,17 @@ run('limits', () => {
 	})
 	afterAll(async () => base?.drop())
 
-	test('SMS: five an hour to one number, from any address, also side by side', async () => {
+	test('SMS: ten a day to one number, from any address, also side by side', async () => {
 		const app = appWith({ production: true })
-		const all = await Promise.all(Array.from({ length: 9 }, (_, i) => send(app, phone(1), `203.0.113.${i + 1}`)))
-		expect(all.filter(r => r.status === 200).length).toBe(5)
-		expect(sent.filter(p => p === phone(1)).length).toBe(5)
+		const all = await Promise.all(Array.from({ length: 14 }, (_, i) => send(app, phone(1), `203.0.113.${i + 1}`)))
+		expect(all.filter(r => r.status === 200).length).toBe(10)
+		expect(sent.filter(p => p === phone(1)).length).toBe(10)
 		const refused = await send(app, phone(1), '203.0.113.50')
 		expect(refused.status).toBe(429)
-		expect(refused.data).toMatchObject({ code: 'RATE_LIMITED', params: { reason: 'sms_number' } })
-		const wait = new Date(refused.data.params.retryAt).getTime() - Date.now()
-		expect(wait).toBeGreaterThan(0)
-		expect(wait).toBeLessThanOrEqual(3_600_000)
+		expect(refused.data).toMatchObject({
+			code: 'RATE_LIMITED',
+			params: { reason: 'sms_number', retryAt: opensAt(DAY) },
+		})
 	})
 
 	test('SMS: a send Verifly refused is not counted against the number, one that may have gone out is', async () => {
@@ -275,15 +275,8 @@ run('limits', () => {
 		expect(await usedIn(base.db, `sms:address:${deps.secrets.tag('address/203.0.113.55')}`, DAY)).toBe(7)
 		expect((await send(appWith({ production: true }), phone(5), '203.0.113.55')).status).toBe(200)
 		status = 502
-		for (let i = 0; i < 4; i++) expect((await send(app, phone(5), '203.0.113.55')).status).toBe(503)
+		for (let i = 0; i < 9; i++) expect((await send(app, phone(5), '203.0.113.55')).status).toBe(503)
 		expect((await send(app, phone(5), '203.0.113.55')).data.params.reason).toBe('sms_number')
-	})
-
-	test('SMS: ten a day to one number', async () => {
-		await record(base.db, `sms:sent-day:${number(phone(2))}`, DAY, 9)
-		const app = appWith({ production: true })
-		expect((await send(app, phone(2), '203.0.113.60')).status).toBe(200)
-		expect((await send(app, phone(2), '203.0.113.61')).status).toBe(429)
 	})
 
 	test('SMS: twenty a day from one address, which then uses up nobody’s number', async () => {
@@ -302,23 +295,15 @@ run('limits', () => {
 		const app = appWith({ production: true })
 		const [address, other] = ['203.0.113.90', '203.0.113.91']
 		for (const n of [140, 141, 142]) await person(phone(n))
-		await record(base.db, `sms:address-known:${deps.secrets.tag(`address/${address}`)}`, DAY, 194)
+		await record(base.db, `sms:address-known:${deps.secrets.tag(`address/${address}`)}`, DAY, 189)
 		// Asking for one number over and over uses up only what was sent.
-		for (let i = 0; i < 12; i++) expect((await send(app, phone(140), address)).status).toBe(i < 5 ? 200 : 429)
+		for (let i = 0; i < 12; i++) expect((await send(app, phone(140), address)).status).toBe(i < 10 ? 200 : 429)
 		expect((await send(app, phone(141), address)).status).toBe(200)
 		expect((await send(app, phone(142), address)).data.params.reason).toBe('sms_address')
 		expect(await usedIn(base.db, `sms:sent-day:${number(phone(142))}`, DAY)).toBe(0)
 		expect((await send(app, phone(142), other)).status).toBe(200)
 		// New numbers there have their own twenty.
 		expect((await send(app, phone(143), address)).status).toBe(200)
-	})
-
-	test('SMS: when the hour and the day are both used up, the time told is the next day', async () => {
-		const app = appWith({ production: true })
-		await record(base.db, `sms:sent-day:${number(phone(4))}`, DAY, 5)
-		for (let i = 0; i < 5; i++) expect((await send(app, phone(4), '203.0.113.95')).status).toBe(200)
-		const refused = await send(app, phone(4), '203.0.113.95')
-		expect(refused.data.params).toEqual({ reason: 'sms_number', retryAt: opensAt(DAY) })
 	})
 
 	test('SMS: a new number only from the allowed countries, an account from anywhere', async () => {

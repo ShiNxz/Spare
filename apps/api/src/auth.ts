@@ -43,7 +43,7 @@ import type { Logger } from './lib/logger'
 import { ACCESS_TOKEN_PREFIX, mcpResource, OAUTH_SCOPES, REFRESH_TOKEN_PREFIX } from './lib/mcp/oauth'
 import { PERSON_LIMIT, type RateLimiter } from './lib/rate-limit'
 import type { Secrets } from './lib/secrets'
-import { DAY, HOUR, opensAt, record, reserve, usedIn } from './lib/usage'
+import { DAY, opensAt, record, reserve } from './lib/usage'
 
 export interface SessionUser {
 	id: string
@@ -111,12 +111,12 @@ const providerError = (error: unknown, logger: Logger) => {
 
 /**
  * Sign-in SMS we pay for. Verifly has limits of its own (its contract test lists them), but none per day. Ten a day,
- * with Verifly's five tries for each code, also leaves at most 50 guesses a day at one person's code.
+ * with Verifly's five tries for each code, also leaves at most 50 guesses a day at one person's code. No limit per hour:
+ * someone whose SMS does not arrive asks again and again, and must not be locked out while they sort it out.
  */
-const SMS_LIMITS = { numberHour: 5, numberDay: 10, addressDay: 20, addressKnownDay: 200 }
+const SMS_LIMITS = { numberDay: 10, addressDay: 20, addressKnownDay: 200 }
 /** Development and tests sign the same few numbers in again and again, and send nothing. */
 const LOOSE_SMS_LIMITS: typeof SMS_LIMITS = {
-	numberHour: 10_000,
 	numberDay: 10_000,
 	addressDay: 10_000,
 	addressKnownDay: 10_000,
@@ -161,27 +161,16 @@ const allowSms = async (
 	const addressMax = known ? limits.addressKnownDay : limits.addressDay
 	if (address && !(await reserve(db, addressKey, { windowMs: DAY, max: addressMax }, 1, at)))
 		throw refuseSms('sms_address', DAY, 'Too many codes were asked for from this address today.')
-	for (const [name, windowMs, max] of [
-		['hour', HOUR, limits.numberHour],
-		['day', DAY, limits.numberDay],
-	] as const)
-		if (!(await reserve(db, `sms:sent-${name}:${number}`, { windowMs, max }, 1, at))) {
-			// Nothing was sent: asking again and again for one number must not use the address up for the others.
-			if (address) await record(db, addressKey, DAY, -1, at)
-			// The next hour does not help when the day is used up too.
-			const dayUsed = (await usedIn(db, `sms:sent-day:${number}`, DAY, at)) >= limits.numberDay
-			throw refuseSms(
-				'sms_number',
-				dayUsed ? DAY : windowMs,
-				'Too many codes were sent to this number. Try again later.',
-			)
-		}
+	if (!(await reserve(db, `sms:sent-day:${number}`, { windowMs: DAY, max: limits.numberDay }, 1, at))) {
+		// Nothing was sent: asking again and again for one number must not use the address up for the others.
+		if (address) await record(db, addressKey, DAY, -1, at)
+		throw refuseSms('sms_number', DAY, 'Too many codes were sent to this number today.')
+	}
 	if (!known && !(await reserve(db, 'sms:new', { windowMs: DAY, max: env.signup.smsDailyMax }, 1, at))) {
 		logger.error('daily SMS limit for new numbers reached', { max: env.signup.smsDailyMax })
 		throw refuseSms('sms_total', DAY, 'No more new accounts can be opened today.')
 	}
 	return async () => {
-		await record(db, `sms:sent-hour:${number}`, HOUR, -1, at)
 		await record(db, `sms:sent-day:${number}`, DAY, -1, at)
 		if (!known) await record(db, 'sms:new', DAY, -1, at)
 	}
