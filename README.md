@@ -47,6 +47,10 @@ Three images (`apps/web/Dockerfile`, `apps/api/Dockerfile`, `apps/api/jobs.Docke
 - Anyone who reaches the address can sign up with an Israeli number (`SIGNUP_COUNTRIES` opens others). Each person sees only their own data and what others share with them.
 - SMS and Claude have daily limits (`.env.example`). Set a monthly spend limit on the Anthropic key too.
 
+### The running one
+
+Seylo project `Yitra` on node `il-ra` (in Israel: banks may refuse addresses from abroad), built by hand from this repository's `main`, with no deploy on push. Services: `db` (Postgres 18, backed up every night, 14 kept), `api` (applies migrations when it starts), `jobs`, `web` (https://yitra.il-1.sey.lue.my). `api` and `jobs` need the same `BETTER_AUTH_SECRET`, `SEAL_KEYS`, `VERIFLY_TOKEN` and `ANTHROPIC_API_KEY`; the owner pastes them in Seylo, never through an agent. Deploy the API first, then the jobs, then the web.
+
 ## Limits worth knowing
 
 - Bank logins are used through [israeli-bank-scrapers](https://github.com/eshaham/israeli-bank-scrapers). Banks change their sites, and using a login this way may be against their terms.
