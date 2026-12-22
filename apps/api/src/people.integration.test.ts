@@ -22,6 +22,7 @@ import { createTestDatabase, type TestDatabase } from '../../../packages/db/src/
 import { createDeps } from './deps'
 import { loadEnv } from './env'
 import { refreshPerson } from './lib/finance'
+import { deletePerson } from './lib/people'
 import { saveScrape } from './lib/sync'
 import { createApp } from './server'
 
@@ -456,6 +457,24 @@ run('people', () => {
 		await call(a, 'POST', '/household/leave')
 		expect(await throughs(b)).toEqual([[b.id, c.id, 10_000]])
 		expect(await nets(b, b, c)).toEqual({ nets: [-10_000, 10_000], transfers: 1 })
+	})
+
+	test('an account deleted after leaving: its list items stay, its quoted comments go', async () => {
+		const gone = await signIn('+972552340049', 'עומר')
+		await oldHome(a, gone)
+		await call(gone, 'POST', '/shopping/list', { name: 'קפה שחור' })
+		const tx = await buy(a, 5_000)
+		expect((await call(gone, 'POST', `/transactions/${tx}/comments`, { text: 'מה זה היה' })).status).toBe(200)
+		const quoted = async () =>
+			(await base.db.select().from(alerts).where(eq(alerts.userId, a.id))).filter(x => x.key.startsWith('cmt:')).length
+		expect(await quoted()).toBe(1)
+		await call(gone, 'POST', '/household/leave')
+		await deletePerson(base.db, gone.id)
+		expect(await quoted()).toBe(0)
+		expect((await base.db.select().from(listItems).where(eq(listItems.name, 'קפה שחור'))).map(x => x.userId)).toEqual([
+			a.id,
+		])
+		await base.db.delete(listItems)
 	})
 
 	test('payments that skipped the one who left still close the home', async () => {

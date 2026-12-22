@@ -117,6 +117,7 @@ describe('limits without a database', () => {
 			'05:21-23:45 67',
 			'052 123 4567 ₪',
 			'052, 123, 4567',
+			'0312 34567 ₪',
 			'0521 234567 ₪',
 			'0521, 234, 567 ₪',
 			'972 0521 2,345 ₪',
@@ -799,6 +800,8 @@ run('limits', () => {
 				'/recurring',
 				'/budgets',
 				'/calendar?month=2026-01',
+				'/me/backup',
+				'/me/export.csv',
 			]
 			for (const path of paths) expect((await app.handle(new Request(`${WEB}/api${path}`))).status).toBe(200)
 			const whatIf = new Request(`${WEB}/api/what-if`, {
@@ -807,7 +810,13 @@ run('limits', () => {
 				body: JSON.stringify({ once: -100 }),
 			})
 			expect((await app.handle(whatIf)).status).toBe(200)
-			expect(asked).toBe(paths.length + 1)
+			const budget = new Request(`${WEB}/api/budgets`, {
+				method: 'PUT',
+				headers: { origin: WEB, 'content-type': 'application/json' },
+				body: JSON.stringify({ category: 'groceries', amount: 100 }),
+			})
+			expect((await app.handle(budget)).status).toBe(200)
+			expect(asked).toBe(paths.length + 2)
 		})
 
 		test('one at a time adds up to what a backup may hold, and no more', async () => {

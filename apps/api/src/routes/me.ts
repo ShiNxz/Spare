@@ -31,7 +31,7 @@ const file = (body: string, name: string, type: string) =>
 	})
 
 export const meRoutes = (deps: Deps) => {
-	const { db } = deps
+	const { db, turns } = deps
 	return (
 		new Elysia()
 			.use(authPlugin(deps))
@@ -277,64 +277,66 @@ export const meRoutes = (deps: Deps) => {
 			)
 			.get(
 				'/me/export.csv',
-				async ({ viewer: { user } }) => {
-					const rows = await db.query.transactions.findMany({
-						where: eq(transactions.userId, user.id),
-						orderBy: (tx, { desc }) => desc(tx.bookedOn),
-					})
-					const head = [
-						'תאריך',
-						'תאריך חיוב',
-						'שם',
-						'סכום',
-						'קטגוריה',
-						'סוג',
-						'סוג הכנסה',
-						'תשלום',
-						'מטבע מקור',
-						'סכום מקור',
-						'משותף',
-						'הערה',
-					]
-					const kinds = {
-						expense: 'הוצאה',
-						income: 'הכנסה',
-						refund: 'זיכוי',
-						transfer: 'העברה בין חשבונות',
-						card_payment: 'חיוב כרטיס',
-					}
-					const lines = rows
-						.filter(r => !r.matchedId)
-						.map(r =>
-							[
-								r.bookedOn,
-								r.chargedOn,
-								r.description,
-								r.amount / 100,
-								CATEGORIES[r.category],
-								kinds[r.kind],
-								r.incomeKind ? INCOME_KINDS[r.incomeKind] : '',
-								r.installmentTotal ? `${r.installmentNumber} מתוך ${r.installmentTotal}` : '',
-								r.originalCurrency,
-								r.originalAmount === null ? '' : r.originalAmount / 100,
-								r.shared ? 'כן' : '',
-								r.note,
-							]
-								.map(cell)
-								.join(','),
-						)
-					await logAccess(db, user.id, 'אני', 'ייצוא לאקסל')
-					return file(`\uFEFF${[head.join(','), ...lines].join('\r\n')}`, `transactions-${today()}.csv`, 'text/csv')
-				},
+				async ({ viewer: { user } }) =>
+					turns(user.id, async () => {
+						const rows = await db.query.transactions.findMany({
+							where: eq(transactions.userId, user.id),
+							orderBy: (tx, { desc }) => desc(tx.bookedOn),
+						})
+						const head = [
+							'תאריך',
+							'תאריך חיוב',
+							'שם',
+							'סכום',
+							'קטגוריה',
+							'סוג',
+							'סוג הכנסה',
+							'תשלום',
+							'מטבע מקור',
+							'סכום מקור',
+							'משותף',
+							'הערה',
+						]
+						const kinds = {
+							expense: 'הוצאה',
+							income: 'הכנסה',
+							refund: 'זיכוי',
+							transfer: 'העברה בין חשבונות',
+							card_payment: 'חיוב כרטיס',
+						}
+						const lines = rows
+							.filter(r => !r.matchedId)
+							.map(r =>
+								[
+									r.bookedOn,
+									r.chargedOn,
+									r.description,
+									r.amount / 100,
+									CATEGORIES[r.category],
+									kinds[r.kind],
+									r.incomeKind ? INCOME_KINDS[r.incomeKind] : '',
+									r.installmentTotal ? `${r.installmentNumber} מתוך ${r.installmentTotal}` : '',
+									r.originalCurrency,
+									r.originalAmount === null ? '' : r.originalAmount / 100,
+									r.shared ? 'כן' : '',
+									r.note,
+								]
+									.map(cell)
+									.join(','),
+							)
+						await logAccess(db, user.id, 'אני', 'ייצוא לאקסל')
+						return file(`\uFEFF${[head.join(','), ...lines].join('\r\n')}`, `transactions-${today()}.csv`, 'text/csv')
+					}),
 				{ auth: true },
 			)
 			.get(
 				'/me/backup',
-				async ({ viewer: { user } }) => {
-					const backup = await makeBackup(db, user.id)
-					await logAccess(db, user.id, 'אני', 'הורדת גיבוי')
-					return file(JSON.stringify(backup), `backup-${today()}.json`, 'application/json')
-				},
+				async ({ viewer: { user } }) =>
+					turns(user.id, async () => {
+						const backup = await makeBackup(db, user.id)
+						await logAccess(db, user.id, 'אני', 'הורדת גיבוי')
+						return file(JSON.stringify(backup), `backup-${today()}.json`, 'application/json')
+					}),
 				{ auth: true },
 			)
 			.post(

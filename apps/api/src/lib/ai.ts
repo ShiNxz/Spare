@@ -402,10 +402,10 @@ const LOCAL_PHONE = /(?<!\d)0(?:[^\p{L}\d₪%]{0,5}\d){6,}/u
 
 /**
  * "0421, 1,250 ₪" and "08:30, 250 ₪": the last digits of a card, or a time, and then an amount that stands apart. Up
- * to 99,999 shekels, and a longer number only with the comma and point of an amount: "0521 234567 ₪" is a phone.
+ * to 99,999 shekels, and from five digits only with the comma of an amount: "0312 34567 ₪" is a phone.
  */
 const CARD_AMOUNT = new RegExp(
-	`(?<!\\d[^\\p{L}\\d]{0,5})(0\\d{3}|0\\d:[0-5]\\d)(?:[^\\p{L}\\d₪%]{0,4}[\\s([])(?:[1-9]\\d?,\\d{3}(?:\\.\\d{2})?|[1-9]\\d{0,2}\\.\\d{1,2}|[1-9]\\d{0,4})\\s?${CURRENCY}`,
+	`(?<!\\d[^\\p{L}\\d]{0,5})(0\\d{3}|0\\d:[0-5]\\d)(?:[^\\p{L}\\d₪%]{0,4}[\\s([])(?:[1-9]\\d?,\\d{3}(?:\\.\\d{2})?|[1-9]\\d{0,2}\\.\\d{1,2}|[1-9]\\d{0,3})\\s?${CURRENCY}`,
 	'gu',
 )
 

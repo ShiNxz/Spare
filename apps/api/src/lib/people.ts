@@ -634,10 +634,12 @@ export const deletePerson = async (db: Database, userId: string) => {
 		await tx.execute(sql`
 			update goal_deposits d set user_id = g.user_id from goals g
 			where g.id = d.goal_id and d.user_id = ${userId} and g.user_id <> ${userId}`)
-		if (household)
-			await tx.execute(sql`
+		await tx.execute(sql`
 				update list_items l set user_id = h.owner_id from households h
 				where h.id = l.household_id and l.user_id = ${userId} and h.owner_id <> ${userId}`)
+		// The alerts that quote their comments go with the comments.
+		await tx.execute(sql`
+			delete from alerts a using comments c where c.user_id = ${userId} and a.key = 'cmt:' || c.id`)
 		await tx.delete(users).where(eq(users.id, userId))
 	})
 }

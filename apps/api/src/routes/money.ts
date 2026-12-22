@@ -613,7 +613,7 @@ export const moneyRoutes = (deps: Deps) => {
 			.put(
 				'/budgets',
 				async ({ viewer: { user }, body }) => {
-					await setBudget(db, user.id, body.category, body.amount, body.rollover)
+					await turns(user.id, () => setBudget(db, user.id, body.category, body.amount, body.rollover))
 					return ok
 				},
 				{
