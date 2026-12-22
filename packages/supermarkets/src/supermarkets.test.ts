@@ -1,10 +1,12 @@
 import { describe, expect, test } from 'bun:test'
 import {
+	archivedStores,
 	CHAINS,
+	type ChainSource,
 	cityOf,
 	cityOfStore,
 	decode,
-	knownStores,
+	parseArchivedStores,
 	parsePrices,
 	parseStores,
 	portalOf,
@@ -17,16 +19,6 @@ describe('files', () => {
 			'<Chain><SubChains><SubChain><SubChainID>1</SubChainID><Stores><Store><StoreID>34</StoreID><StoreType>1</StoreType><StoreName>א &amp; ב</StoreName><Address>הבנים 46</Address><City>6400</City></Store><Store><StoreID>9</StoreID><StoreType>2</StoreType></Store></Stores></SubChain></SubChains></Chain>'
 		expect(parseStores(xml)).toEqual([{ code: '001-034', name: 'א & ב', address: 'הבנים 46', city: '6400' }])
 	})
-	test('the lists that ship: every branch is in a known city', () => {
-		const lists = CHAINS.map(chain => knownStores(chain.id)).filter(list => list.length)
-		expect(lists.map(list => list.length)).toEqual([98, 24])
-		for (const store of lists.flat()) {
-			expect(store.code).toMatch(/^\d{3}-\d{3}$/)
-			expect(store.name).not.toBe('')
-			expect(cityOfStore(store)).not.toBeNull()
-		}
-		expect(new Set(lists.flat().map(store => store.code + store.name)).size).toBe(122)
-	})
 	test('prices: agorot, real barcodes only', () => {
 		const item = (code: string, price: string) =>
 			`<Item><ItemCode>${code}</ItemCode><ItemName>גבינה</ItemName><UnitQty>גרם</UnitQty><Quantity>225.00</Quantity><ItemPrice>${price}</ItemPrice></Item>`
@@ -35,6 +27,59 @@ describe('files', () => {
 		).toEqual([{ barcode: '7290004129101', name: 'גבינה', maker: '', size: '225 גרם', price: 1590 }])
 	})
 	test('gzip', () => expect(decode(Bun.gzipSync('שלום'))).toBe('שלום'))
+})
+
+const HEAD = 'file_name,chainid,subchainid,storeid,storetype,storename,address,city'
+describe('archive', () => {
+	test('a repeated field is empty, an empty one is quotes, the newer day counts', () => {
+		const csv = `${HEAD}
+Stores-20261213.xml,7290103152017,001,001,1,ישן,רחוב 1,3000
+Stores-20261214.xml,,,001,,תלפיות,"האומן, 15",
+,,,002,,"צומת ביל""ו",'',''
+,,,003,,רמות,דרך החורש 90,3000
+,,,039,2,אינטרנט,,
+`
+		expect(parseArchivedStores(csv, '7290103152017')).toEqual([
+			{ code: '001-001', name: 'תלפיות', address: 'האומן, 15', city: '3000' },
+			{ code: '001-002', name: 'צומת ביל"ו', address: '', city: '' },
+			{ code: '001-003', name: 'רמות', address: 'דרך החורש 90', city: '3000' },
+		])
+	})
+	test('another chain’s rows and codes that are not numbers are left out', () => {
+		const csv = `${HEAD}\nS.xml,7290103152017,001,.*,1,א,רחוב,3000\n,,,(((.+)+)+)+!,,ב,,\n,,,007,,ג,,\n,1,,008,,ד,,\n`
+		expect(parseArchivedStores(csv, '7290103152017').map(s => s.code)).toEqual(['001-007'])
+		expect(parseStores('<Store><StoreID>.*</StoreID></Store>')).toEqual([])
+	})
+	const chain = CHAINS.find(c => c.user === 'osherad') as ChainSource
+	const archive = (day: (version: number) => Response) => {
+		const asked: number[] = []
+		const stores = archivedStores(chain, async url => {
+			if (url.includes('/view/')) return Response.json({ currentVersionNumber: 758 })
+			expect(url).toContain('osherad%2Fstore_file_osher_ad.csv')
+			const version = Number(new URL(url).searchParams.get('datasetVersionNumber'))
+			asked.push(version)
+			return day(version)
+		})
+		return { stores, asked }
+	}
+	test('walks back to the last day that has the file', async () => {
+		const { stores, asked } = archive(version =>
+			version > 756
+				? new Response('{}', { status: 404 })
+				: new Response(`${HEAD}\nStores-1.xml,7290103152017,001,003,1,גבעת שאול,בית הדפוס 29,3000\n`),
+		)
+		expect((await stores)[0]?.code).toBe('001-003')
+		expect(asked).toEqual([758, 757, 756])
+	})
+	test('gives up after three weeks, and at once when the archive is down', async () => {
+		const none = archive(() => new Response('{}', { status: 404 }))
+		expect(await none.stores).toEqual([])
+		expect(none.asked.length).toBe(21)
+		const down = archive(() => new Response('', { status: 503 }))
+		expect(down.stores).rejects.toThrow('HTTP 503')
+		await down.stores.catch(() => {})
+		expect(down.asked.length).toBe(1)
+	})
 })
 
 describe('hostile files', () => {
@@ -94,6 +139,10 @@ describe('places', () => {
 		expect(cityOf('תל אביב')?.name).toContain('תל אביב')
 		expect(cityOf('')).toBeNull()
 		expect(cityOf('הרצליה')?.lat).toBe(herzliya?.lat)
+	})
+	test('a shopping center at a junction', () => {
+		expect(cityOfStore({ name: 'שער בנימין', address: 'מרכז מסחרי', city: '0' })?.name).toBe('גבע בנימין')
+		expect(cityOfStore({ name: 'גוש עציון', address: 'צומת גוש עציון', city: '0' })?.name).toBe('אלון שבות')
 	})
 	test('a branch with no city field', () => {
 		expect(cityOfStore({ name: 'אשדוד', address: 'זבוטינסקי 27, סטאר סנטר', city: '0' })?.name).toBe('אשדוד')

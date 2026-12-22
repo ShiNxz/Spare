@@ -327,10 +327,7 @@ export const Compare = ({
 					</p>
 				) : null}
 				{data.missingLists.length ? (
-					<p>
-						{names(data.missingLists)} לא בהשוואה:{' '}
-						{data.missingLists.length > 1 ? 'הרשתות האלה לא פרסמו' : 'הרשת הזאת לא פרסמה'} רשימת סניפים שאפשר לקרוא.
-					</p>
+					<p>{names(data.missingLists)} עוד לא בהשוואה: רשימת הסניפים עדיין לא נטענה. האפליקציה מנסה שוב כל שעה.</p>
 				) : null}
 			</div>
 		</div>

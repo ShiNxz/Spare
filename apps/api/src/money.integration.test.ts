@@ -961,37 +961,73 @@ run('money', () => {
 			expect((await call(a, 'GET', '/trends?months=99')).status).toBe(422)
 		})
 
-		test('branches: the list that ships until the chain publishes one, and never over it', async () => {
+		test('branches: from the portal, or the archive when it has none; moved and closed ones follow', async () => {
 			const a = await person('נגב')
 			// Far from every branch, so no prices and no addresses are looked up.
 			await base.db.update(profiles).set({ homeLat: 30.61, homeLon: 34.8 }).where(eq(profiles.userId, a.id))
 			const rami = '7290058140886'
+			const branch = (id: string, name: string, address: string, city: string) =>
+				`<Store><StoreID>${id}</StoreID><StoreName>${name}</StoreName><Address>${address}</Address><City>${city}</City></Store>`
 			let published: string | null = null
+			let portalAsked = 0
+			const asked = new Map<string, number>()
 			const pass = () =>
-				refreshMarket({ db: base.db, logger: silentLogger }, chain => ({
-					stores: async () => (chain.id === rami ? published : null),
-					prices: async () => null,
-				}))
-			const branches = () => base.db.select().from(superStores).where(eq(superStores.chainId, rami))
-			const age = () =>
-				base.db
+				refreshMarket(
+					{ db: base.db, logger: silentLogger },
+					{
+						portals: chain => ({
+							stores: async () => {
+								if (chain.id !== rami) throw new Error('down')
+								portalAsked++
+								return published && `<SubChain><SubChainID>001</SubChainID>${published}</SubChain>`
+							},
+							prices: async () => null,
+						}),
+						archive: async chain =>
+							chain.id === rami
+								? ['001', '002', '003'].map(id => ({ code: `001-${id}`, name: id, address: 'האומן 15', city: '3000' }))
+								: [],
+					},
+					asked,
+				)
+			const stores = async () =>
+				(await base.db.select().from(superStores).where(eq(superStores.chainId, rami))).sort((x, y) =>
+					x.code.localeCompare(y.code),
+				)
+			const nextDay = async () => {
+				asked.clear()
+				await base.db
 					.update(superChains)
 					.set({ storesAt: new Date(0) })
 					.where(eq(superChains.id, rami))
+			}
 			await pass()
-			expect((await branches()).length).toBe(98)
-			expect((await branches()).every(b => b.lat !== null)).toBe(true)
-			published =
-				'<Store><SubChainID>001</SubChainID><StoreID>001</StoreID><StoreName>שם חדש</StoreName><Address>האומן 15</Address><City>3000</City></Store>'
-			published = `<SubChain><SubChainID>001</SubChainID>${published}</SubChain>`
-			await age()
+			expect((await stores()).map(s => [s.code, s.city])).toEqual([
+				['001-001', 'ירושלים'],
+				['001-002', 'ירושלים'],
+				['001-003', 'ירושלים'],
+			])
+			// One chain is down everywhere: it is not asked again a minute later.
+			const chains = asked.size
 			await pass()
-			const name = async () => (await branches()).find(b => b.code === '001-001')?.name
-			expect(await name()).toBe('שם חדש')
+			expect([portalAsked, asked.size]).toEqual([1, chains])
+			// 001 was found by its street and stays there, 002 moved to another city, 003 closed.
+			await base.db
+				.update(superStores)
+				.set({ lat: 31.75, lon: 35.21, precision: 'street' })
+				.where(eq(superStores.id, `${rami}-001-001`))
+			published = branch('1', 'תלפיות', 'האומן 15', '3000') + branch('2', 'חדש', 'העמל 20', '6200')
+			await nextDay()
+			await pass()
+			const after = await stores()
+			expect(after.length).toBe(2)
+			expect(after[0]).toMatchObject({ name: 'תלפיות', lat: 31.75, precision: 'street' })
+			expect(after[1]).toMatchObject({ name: 'חדש', city: 'בת ים', precision: 'city' })
+			// The archive's older list adds what is missing and leaves the rest as the chain said.
 			published = null
-			await age()
+			await nextDay()
 			await pass()
-			expect(await name()).toBe('שם חדש')
+			expect((await stores()).map(s => s.name)).toEqual(['תלפיות', 'חדש', '003'])
 			await base.db.delete(superChains)
 			await base.db.update(profiles).set({ homeLat: null, homeLon: null }).where(eq(profiles.userId, a.id))
 		})

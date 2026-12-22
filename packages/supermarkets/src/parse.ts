@@ -10,6 +10,7 @@ const ENTITIES: Record<string, string> = {
 const text = (raw: string) =>
 	raw
 		.replace(/&(amp|lt|gt|quot|apos|#39);/g, m => ENTITIES[m] ?? m)
+		.replace(/&#x0*[ad];|&#1[03];/gi, ' ')
 		.replace(/\s+/g, ' ')
 		.trim()
 const field = (block: string, name: string): string => {
@@ -33,6 +34,13 @@ function* blocks(xml: string, tags: string): Generator<string> {
 	}
 }
 
+/** The StoreType of an online-only branch: nowhere to drive to. */
+export const ONLINE_ONLY = '2'
+
+/** `001-034`, or null when either part is not a short number: the code is searched for in file names. */
+export const branchCode = (sub: string, id: string): string | null =>
+	/^\d{0,4}$/.test(sub) && /^\d{1,4}$/.test(id) ? `${sub.padStart(3, '0')}-${id.padStart(3, '0')}` : null
+
 export interface ParsedStore {
 	/** `001-034`: the sub-chain and branch, as price file names carry them. */
 	code: string
@@ -46,14 +54,13 @@ export const parseStores = (xml: string): ParsedStore[] => {
 	const out: ParsedStore[] = []
 	const subs = [...blocks(xml, 'SubChain')]
 	for (const sub of subs.length ? subs : [xml]) {
-		const subId = field(sub, 'SubChainID').padStart(3, '0')
+		const subId = field(sub, 'SubChainID')
 		for (const block of blocks(sub, 'Store')) {
-			const id = field(block, 'StoreID')
-			if (!id) continue
-			// StoreType 2 is online only: nowhere to drive to.
-			if (field(block, 'StoreType') === '2') continue
+			const code = branchCode(subId, field(block, 'StoreID'))
+			if (!code) continue
+			if (field(block, 'StoreType') === ONLINE_ONLY) continue
 			out.push({
-				code: `${subId}-${id.padStart(3, '0')}`,
+				code,
 				name: field(block, 'StoreName'),
 				address: field(block, 'Address'),
 				city: field(block, 'City'),

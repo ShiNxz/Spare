@@ -10,22 +10,61 @@ export interface ChainSource {
 	portal: 'cerberus' | 'shufersal' | 'carrefour'
 	/** The public user name of the shared portal. No password: the chains publish it for everyone. */
 	user?: string
+	/** Its branch list in the archive (see archive.ts). */
+	archive: string
 }
 
 /** The chain's id is its GS1 number, as the files carry it. */
 export const CHAINS: ChainSource[] = [
-	{ id: '7290027600007', name: 'שופרסל', portal: 'shufersal' },
-	{ id: '7290058140886', name: 'רמי לוי', portal: 'cerberus', user: 'RamiLevi' },
-	{ id: '7290803800003', name: 'יוחננוף', portal: 'cerberus', user: 'yohananof' },
-	{ id: '7290055700007', name: 'קרפור', portal: 'carrefour' },
-	{ id: '7290103152017', name: 'אושר עד', portal: 'cerberus', user: 'osherad' },
-	{ id: '7290873255550', name: 'טיב טעם', portal: 'cerberus', user: 'TivTaam' },
-	{ id: '7290785400000', name: 'קשת טעמים', portal: 'cerberus', user: 'Keshet' },
+	{ id: '7290027600007', name: 'שופרסל', portal: 'shufersal', archive: 'shufersal/store_file_shufersal.csv' },
+	{
+		id: '7290058140886',
+		name: 'רמי לוי',
+		portal: 'cerberus',
+		user: 'RamiLevi',
+		archive: 'ramilevy/store_file_rami_levy.csv',
+	},
+	{
+		id: '7290803800003',
+		name: 'יוחננוף',
+		portal: 'cerberus',
+		user: 'yohananof',
+		archive: 'yohananof/store_file_yohananof.csv',
+	},
+	{
+		id: '7290055700007',
+		name: 'קרפור',
+		portal: 'carrefour',
+		archive: 'yaynotbitanandcarrefour/store_file_yayno_bitan_and_carrefour.csv',
+	},
+	{
+		id: '7290103152017',
+		name: 'אושר עד',
+		portal: 'cerberus',
+		user: 'osherad',
+		archive: 'osherad/store_file_osher_ad.csv',
+	},
+	{
+		id: '7290873255550',
+		name: 'טיב טעם',
+		portal: 'cerberus',
+		user: 'TivTaam',
+		archive: 'tivtaam/store_file_tiv_taam.csv',
+	},
+	{
+		id: '7290785400000',
+		name: 'קשת טעמים',
+		portal: 'cerberus',
+		user: 'Keshet',
+		archive: 'keshet/store_file_keshet.csv',
+	},
 ]
 
 /** Some chains list a branch under sub-chain 1 and name its price file with 000: the branch number decides. */
 const isPriceOf = (code: string) => {
-	const pattern = new RegExp(`^PriceFull\\d+-(\\d{3}-)?${code.split('-')[1]}-\\d{8}`)
+	const branch = code.split('-')[1] ?? ''
+	if (!/^\d+$/.test(branch)) return () => false
+	const pattern = new RegExp(`^PriceFull\\d+-(\\d{3}-)?${branch}-\\d{8}`)
 	return (name: string) => pattern.test(name)
 }
 
@@ -77,13 +116,16 @@ const readBody = async (response: Response): Promise<Uint8Array> => {
 	return Buffer.concat(chunks)
 }
 
-const readFile = async (fetcher: Fetch, url: string, headers: Record<string, string> = {}): Promise<string> => {
+/** A body as text, zipped or not, within the size limits. */
+export const readText = async (response: Response): Promise<string> => decode(await readBody(response))
+
+export const readFile = async (fetcher: Fetch, url: string, headers: Record<string, string> = {}): Promise<string> => {
 	const response = await fetcher(url, {
 		headers: { 'user-agent': AGENT, ...headers },
 		signal: AbortSignal.timeout(120_000),
 	})
 	if (!response.ok) throw new Error(`HTTP ${response.status}`)
-	return decode(await readBody(response))
+	return readText(response)
 }
 const readPage = async (fetcher: Fetch, url: string): Promise<string> => readFile(fetcher, url)
 

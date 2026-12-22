@@ -19,8 +19,9 @@ import {
 	superStores,
 	type SuperStore,
 	desc,
+	notInArray,
 } from 'db'
-import { CHAINS, cityOfStore, geocode, knownStores, parsePrices, parseStores, portalOf } from 'supermarkets'
+import { archivedStores, CHAINS, cityOfStore, geocode, parsePrices, parseStores, portalOf } from 'supermarkets'
 import { householdOf, profileOf } from './finance'
 import type { Logger } from './logger'
 
@@ -33,6 +34,8 @@ const PER_CHAIN = 4
 const UNKNOWN_KM = 2
 const STORES_EVERY_MS = 22 * 3_600_000
 const PRICES_EVERY_MS = 20 * 3_600_000
+/** After a list or a price file was not there or did not load: the loop runs every minute, the portals are not ours. */
+const RETRY_MS = 3_600_000
 
 export const homeOf = async (db: Executor, userId: string): Promise<(Point & { label: string }) | null> => {
 	const profile = await profileOf(db, userId)
@@ -205,16 +208,28 @@ const homes = async (db: Database): Promise<Point[]> => {
 	return [...people, ...shared].filter((p): p is Point => p.lat !== null && p.lon !== null)
 }
 
+const lastAsked = new Map<string, number>()
+
 /** One pass of the jobs loop: branch lists once a day, then the prices of branches near someone's home. */
 export const refreshMarket = async (
 	deps: { db: Database; logger: Logger },
-	portals = portalOf,
+	sources: { portals: typeof portalOf; archive: typeof archivedStores } = {
+		portals: portalOf,
+		archive: archivedStores,
+	},
+	/** When each chain and branch was last asked for, kept between passes. */
+	asked: Map<string, number> = lastAsked,
 ): Promise<{ stores: number; prices: number }> => {
 	const { db, logger } = deps
 	const places = await homes(db)
 	const done = { stores: 0, prices: 0 }
 	if (places.length === 0) return done
 	const now = Date.now()
+	const due = (key: string) => {
+		if (now - (asked.get(key) ?? 0) < RETRY_MS) return false
+		asked.set(key, now)
+		return true
+	}
 	await db
 		.insert(superChains)
 		.values(CHAINS.map(({ id, name }) => ({ id, name })))
@@ -222,13 +237,18 @@ export const refreshMarket = async (
 	const known = new Map((await db.select().from(superChains)).map(c => [c.id, c]))
 	for (const chain of CHAINS) {
 		const row = known.get(chain.id)
-		const portal = portals(chain)
-		if (!row?.storesAt || now - row.storesAt.getTime() > STORES_EVERY_MS) {
+		const portal = sources.portals(chain)
+		if ((!row?.storesAt || now - row.storesAt.getTime() > STORES_EVERY_MS) && due(chain.id)) {
 			try {
-				const xml = await portal.stores()
+				const xml = await portal.stores().catch(error => {
+					logger.warn('branch list failed at the portal', { chain: chain.id, error })
+					return null
+				})
 				const listed = xml ? parseStores(xml) : []
-				// A list that was read once is newer than the one that ships with the code.
-				const stores = listed.length || row?.storesAt ? listed : knownStores(chain.id)
+				// Not in the portal today: the last one it had, from the archive. It may be older than the list we have, and
+				// it is somebody else's copy: where there is a list already it only adds branches.
+				const onlyAdd = !listed.length && !!row?.storesAt
+				const stores = listed.length ? listed : await sources.archive(chain)
 				if (stores.length) {
 					const values = stores.map(store => {
 						const city = cityOfStore(store)
@@ -244,14 +264,38 @@ export const refreshMarket = async (
 							precision: city ? ('city' as const) : null,
 						}
 					})
-					for (let i = 0; i < values.length; i += 200)
-						await db
-							.insert(superStores)
-							.values(values.slice(i, i + 200))
-							.onConflictDoUpdate({
-								target: superStores.id,
-								set: { name: sql`excluded.name`, address: sql`excluded.address` },
-							})
+					await db.transaction(async tx => {
+						// A branch that moved, or had no known city, is placed again; the rest keep the point their address gave.
+						const moved = sql`(${superStores.address} <> excluded.address or ${superStores.city} <> excluded.city or ${superStores.lat} is null)`
+						const known = onlyAdd
+							? new Set(
+									(
+										await tx.select({ id: superStores.id }).from(superStores).where(eq(superStores.chainId, chain.id))
+									).map(s => s.id),
+								)
+							: new Set<string>()
+						const fresh = values.filter(v => !known.has(v.id))
+						for (let i = 0; i < fresh.length; i += 200)
+							await tx
+								.insert(superStores)
+								.values(fresh.slice(i, i + 200))
+								.onConflictDoUpdate({
+									target: superStores.id,
+									set: {
+										name: sql`excluded.name`,
+										address: sql`excluded.address`,
+										city: sql`excluded.city`,
+										lat: sql`case when ${moved} then excluded.lat else ${superStores.lat} end`,
+										lon: sql`case when ${moved} then excluded.lon else ${superStores.lon} end`,
+										precision: sql`case when ${moved} then excluded.precision else ${superStores.precision} end`,
+									},
+								})
+						if (!listed.length) return
+						// Closed branches leave with the list. A list cut in half is a broken file, not a wave of closures.
+						const kept = values.map(v => v.id)
+						const gone = and(eq(superStores.chainId, chain.id), notInArray(superStores.id, kept))
+						if ((await tx.$count(superStores, gone)) <= kept.length) await tx.delete(superStores).where(gone)
+					})
 					await db.update(superChains).set({ storesAt: new Date(), error: null }).where(eq(superChains.id, chain.id))
 					done.stores += stores.length
 				} else
@@ -274,6 +318,7 @@ export const refreshMarket = async (
 					.where(eq(superStores.id, store.id))
 			}
 			if (store.pricesAt && now - store.pricesAt.getTime() < PRICES_EVERY_MS) continue
+			if (!due(store.id)) continue
 			try {
 				const xml = await portal.prices(store.code)
 				const prices = xml ? parsePrices(xml) : []

@@ -56,5 +56,5 @@ Seylo project `Spare` on node `il-ra` (in Israel: banks may refuse addresses fro
 - Bank logins are used through [israeli-bank-scrapers](https://github.com/eshaham/israeli-bank-scrapers). Banks change their sites, and using a login this way may be against their terms.
 - Who has an account can be found out. The sign-in page says why a code was not sent (a country that is not open, too many new numbers today), and numbers with an account skip those limits. Each number found gets a real SMS, and one address can send 200 a day to such numbers. The clear reasons were kept on purpose.
 - After wrong details the app stops and waits: repeated tries lock an account at the bank.
-- Rami Levi and Osher Ad publish their list of branches only on some days. Until the app catches one, it uses each chain's last published list, kept in `packages/supermarkets/src/known-stores.json`.
+- Branch lists are read once a day from each chain's own portal. Some days a chain's file is missing there; then the last one it published comes from the [Open Israeli Supermarkets](https://www.kaggle.com/datasets/erlichsefi/israeli-supermarkets-2024) archive (CC BY-NC-SA, non-commercial use only).
 - The money manager uses Claude Opus 5.6, which requires 30-day data retention at Anthropic. It is off until each person turns it on.

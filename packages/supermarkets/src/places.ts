@@ -14,6 +14,9 @@ const clean = (name: string) =>
 		.trim()
 const byName = new Map(LIST.map(row => [clean(row[1]), row]))
 byName.set('תל אביב', byCode.get(5000) as (typeof LIST)[number])
+// Shopping centers at road junctions, by the settlement beside them.
+byName.set('שער בנימין', byCode.get(3763) as (typeof LIST)[number])
+byName.set('גוש עציון', byCode.get(3604) as (typeof LIST)[number])
 
 /** A chain's city field: a CBS code or a name. */
 export const cityOf = (value: string): ({ name: string } & Point) | null => {
