@@ -91,7 +91,12 @@ const providerError = (error: unknown, logger: Logger) => {
 		return refuse('BAD_REQUEST', 'INVALID_PHONE_NUMBER', 'That number cannot get an SMS. Check it and try again.')
 	if (error.code === 'rate_limited')
 		return refuse('TOO_MANY_REQUESTS', 'TOO_MANY_ATTEMPTS', 'Too many tries for this number. Wait a few minutes.')
-	logger.error('verifly failed', { code: error.code })
+	logger.error('verifly failed', {
+		code: error.code,
+		operation: error.operation,
+		status: error.httpStatus,
+		detail: error.detail,
+	})
 	return refuse('SERVICE_UNAVAILABLE', 'SMS_UNAVAILABLE', 'The SMS service did not answer. Try again in a minute.')
 }
 
@@ -177,7 +182,8 @@ export const createAuth = (
 			token: env.verifly.token,
 			environment: env.runtime,
 			mode: env.verifly.mode,
-			senderName: BRAND_NAME,
+			// Carriers take Latin letters and digits only.
+			senderName: BRAND_NAME_EN,
 			defaultCountry: 'IL',
 		})
 

@@ -53,7 +53,7 @@ export interface VeriflyConfig {
 	timeoutMs?: number
 	/** SANDBOX runs the flow without sending a real SMS. */
 	mode?: VeriflyMode
-	/** Sender shown on the SMS (Verifly's `name`), 3-20 characters. Pass BRAND_NAME. */
+	/** Sender shown on the SMS (Verifly's `name`): 3-11 Latin letters, digits and spaces. */
 	senderName?: string
 	/** Default SMS text with `{{code}}`, 3-150 characters. A per-call template wins. */
 	template?: string

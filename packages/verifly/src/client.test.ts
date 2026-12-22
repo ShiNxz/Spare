@@ -530,7 +530,9 @@ describe('config', () => {
 		expect(() => client(neverCalled, { timeoutMs: 120_000 })).toThrow(TypeError)
 		expect(() => client(neverCalled, { mode: 'TEST' as never })).toThrow(TypeError)
 		expect(() => client(neverCalled, { senderName: 'ab' })).toThrow(TypeError)
-		expect(() => client(neverCalled, { senderName: 'x'.repeat(21) })).toThrow(TypeError)
+		expect(() => client(neverCalled, { senderName: 'x'.repeat(12) })).toThrow(TypeError)
+		for (const senderName of ['יתרה', '12345', 'a-b-c'])
+			expect(() => client(neverCalled, { senderName })).toThrow(TypeError)
 		expect(() => client(neverCalled, { template: 'Your code' })).toThrow('{{code}}')
 		expect(() => client(neverCalled, { verifyTimeoutSeconds: 19 })).toThrow(TypeError)
 		expect(() => client(neverCalled, { verifyTimeoutSeconds: 501 })).toThrow(TypeError)
@@ -538,7 +540,7 @@ describe('config', () => {
 
 	test('accepts the boundaries exactly', () => {
 		expect(() => client(neverCalled, { senderName: 'abc', verifyTimeoutSeconds: 20, timeoutMs: 1 })).not.toThrow()
-		expect(() => client(neverCalled, { senderName: 'x'.repeat(20), verifyTimeoutSeconds: 500 })).not.toThrow()
+		expect(() => client(neverCalled, { senderName: 'x'.repeat(11), verifyTimeoutSeconds: 500 })).not.toThrow()
 		expect(() => client(neverCalled, { template: `{{code}}${'x'.repeat(142)}` })).not.toThrow()
 	})
 

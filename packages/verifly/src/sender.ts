@@ -39,7 +39,9 @@ export interface VerifyResult {
 /** Verifly's limits, as verifly-js 1.3.0 enforced them. Checked here so a bad template fails in dev, not on the wire. */
 export const TEMPLATE_CODE = '{{code}}'
 export const TEMPLATE_LENGTH = { min: 3, max: 150 } as const
-export const SENDER_NAME_LENGTH = { min: 3, max: 20 } as const
+/** Verifly's own rule since it moved off verifly-js: a carrier's alphanumeric sender id. Another name is a 400. */
+export const SENDER_NAME_LENGTH = { min: 3, max: 11 } as const
+const SENDER_NAME = /^(?=.*[A-Za-z])[A-Za-z0-9 ]+$/
 
 const within = (value: string, range: { min: number; max: number }) =>
 	value.length >= range.min && value.length <= range.max
@@ -56,6 +58,7 @@ export const assertSenderName = (name: unknown, where: string): string => {
 	if (typeof name !== 'string' || !within(name, SENDER_NAME_LENGTH)) {
 		throw new TypeError(`${where}: senderName must be ${SENDER_NAME_LENGTH.min}-${SENDER_NAME_LENGTH.max} characters`)
 	}
+	if (!SENDER_NAME.test(name)) throw new TypeError(`${where}: senderName must be Latin letters, digits and spaces`)
 	return name
 }
 
